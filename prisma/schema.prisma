@@ -1,0 +1,250 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+ // ==========================================
+    // ENUMS
+    // ==========================================
+
+    enum Role {
+      USER
+      ADMIN
+    }
+
+    enum StatusPesanan {
+      MENUNGGU_PEMBAYARAN
+      LUNAS
+      DIKEMAS
+      DIKIRIM
+      SELESAI
+      DIBATALKAN
+      KADALUARSA
+    }
+
+    // ==========================================
+    // GRUP 1: BETTER AUTH (4 TABEL)
+    // ==========================================
+
+    model User {
+      id            String    @id
+      name          String
+      email         String    @unique
+      emailVerified Boolean   @default(false)
+      image         String?
+      phone         String?   // Nullable agar login Google OAuth tidak terhambat
+      role          Role      @default(USER)
+      createdAt     DateTime  @default(now())
+      updatedAt     DateTime  @updatedAt
+
+      sessions       Session[]
+      accounts       Account[]
+      keranjangItems KeranjangItem[]
+      pesanan        Pesanan[]
+
+      @@map("user")
+    }
+
+    model Session {
+      id        String   @id
+      expiresAt DateTime
+      token     String   @unique
+      createdAt DateTime @default(now())
+      updatedAt DateTime @updatedAt
+      ipAddress String?
+      userAgent String?
+      userId    String
+
+      user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+      @@index([userId])
+      @@map("session")
+    }
+
+    model Account {
+      id                    String    @id
+      accountId             String
+      providerId            String
+      userId                String
+      accessToken           String?
+      refreshToken          String?
+      idToken               String?
+      accessTokenExpiresAt  DateTime?
+      refreshTokenExpiresAt DateTime?
+      scope                 String?
+      password              String?
+      createdAt             DateTime  @default(now())
+      updatedAt             DateTime  @updatedAt
+
+      user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+      @@index([userId])
+      @@map("account")
+    }
+
+    model Verification {
+      id         String    @id
+      identifier String
+      value      String
+      expiresAt  DateTime
+      createdAt  DateTime? @default(now())
+      updatedAt  DateTime? @updatedAt
+
+      @@map("verification")
+    }
+
+    // ==========================================
+    // GRUP 2: KATALOG & PRODUK (CRUD ADMIN)
+    // ==========================================
+
+    model Kategori {
+      id        String   @id @default(cuid())
+      nama      String   @unique
+      slug      String   @unique
+      deskripsi String?  @db.Text
+      urutan    Int      @default(0)
+      createdAt DateTime @default(now())
+      updatedAt DateTime @updatedAt
+
+      produk Produk[]
+
+      @@map("kategori")
+    }
+
+    model Produk {
+      id             String   @id @default(cuid())
+      kategoriId     String
+      nama           String
+      slug           String   @unique
+      deskripsi      String   @db.Text
+      harga          Int      // Rupiah dalam integer (tanpa desimal/float)
+      stok           Int      @default(0)
+      gambarUrl      String
+      gambarPath     String?  // Path objek foto utama di Supabase Storage untuk auto-delete
+      galeriUrl      String[] @default([]) // Foto tambahan PDP (close-up tekstur & skala pemakaian)
+      galeriPath     String[] @default([]) // Path objek foto galeri di Supabase Storage (sejajar galeriUrl)
+      isHandmade     Boolean  @default(true)  // false untuk kategori Alat & Bahan
+      bisaCustom     Boolean  @default(false) // false untuk kategori Alat & Bahan
+      pilihanWarna   String[] @default([])
+      estimasiHariPo Int?     // Null jika ready stock
+      bahanBenang    String?  // Opsional, mis. "Milk Cotton 5-ply"
+      ukuran         String?  // Opsional, mis. "Tinggi ±22 cm"
+      caraPerawatan  String?  @db.Text // Opsional, panduan cuci/rawat produk rajut
+      isAktif        Boolean  @default(true)
+      createdAt      DateTime @default(now())
+      updatedAt      DateTime @updatedAt
+
+      kategori       Kategori        @relation(fields: [kategoriId], references: [id], onDelete: Restrict)
+      keranjangItems KeranjangItem[]
+      detailPesanan  DetailPesanan[]
+
+      @@index([kategoriId])
+      @@index([isAktif, createdAt])
+      @@index([harga])
+      @@map("produk")
+    }
+
+    // ==========================================
+    // GRUP 3: KERANJANG (MANY-TO-MANY USER <-> PRODUK)
+    // ==========================================
+
+    model KeranjangItem {
+      id            String   @id @default(cuid())
+      userId        String
+      produkId      String
+      jumlah        Int      @default(1)
+      pilihanWarna  String   @default("")
+      catatanCustom String   @default("")
+      createdAt     DateTime @default(now())
+      updatedAt     DateTime @updatedAt
+
+      user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+      produk Produk @relation(fields: [produkId], references: [id], onDelete: Cascade)
+
+      @@unique([userId, produkId, pilihanWarna, catatanCustom])
+      @@index([userId])
+      @@map("keranjang_item")
+    }
+
+    // ==========================================
+    // GRUP 4: ONGKIR & TRANSAKSI (MANY-TO-MANY PESANAN <-> PRODUK)
+    // ==========================================
+
+    model TarifOngkir {
+      id           String   @id @default(cuid())
+      kodeProvinsi String   @unique // Kode dari API Wilayah Indonesia atau "DEFAULT"
+      namaProvinsi String
+      tarifFlat    Int
+      estimasiHari String
+      createdAt    DateTime @default(now())
+      updatedAt    DateTime @updatedAt
+
+      pesanan Pesanan[]
+
+      @@map("tarif_ongkir")
+    }
+
+    model Pesanan {
+      id                    String        @id @default(cuid())
+      kodePesanan           String        @unique // Dipakai sebagai order_id Midtrans
+      userId                String
+      tarifOngkirId         String?
+      namaPenerima          String
+      noHpPenerima          String
+      kodeProvinsi          String
+      provinsi              String
+      kodeKota              String
+      kota                  String
+      alamatLengkap         String        @db.Text
+      catatanPembeli        String?       @db.Text
+      subtotal              Int
+      ongkosKirim           Int
+      totalBayar            Int
+      status                StatusPesanan @default(MENUNGGU_PEMBAYARAN)
+      snapToken             String?
+      snapRedirectUrl       String?
+      metodePembayaran      String?
+      midtransTransactionId String?       @unique
+      stokDikurangi         Boolean       @default(false) // Guard idempotency
+      kurir                 String?
+      nomorResi             String?
+      paidAt                DateTime?
+      shippedAt             DateTime?
+      completedAt           DateTime?
+      createdAt             DateTime      @default(now())
+      updatedAt             DateTime      @updatedAt
+
+      user          User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+      tarifOngkir   TarifOngkir?    @relation(fields: [tarifOngkirId], references: [id], onDelete: SetNull)
+      detailPesanan DetailPesanan[]
+
+      @@index([userId, createdAt])
+      @@index([status, createdAt])
+      @@index([paidAt])
+      @@map("pesanan")
+    }
+
+    model DetailPesanan {
+      id                 String   @id @default(cuid())
+      pesananId          String
+      produkId           String?  // Nullable agar histori nota aman saat produk dihapus
+      namaProdukSnapshot String
+      hargaSnapshot      Int
+      gambarUrlSnapshot  String?
+      isHandmadeSnapshot Boolean  @default(true)
+      jumlah             Int
+      subtotalItem       Int
+      pilihanWarna       String?
+      catatanCustom      String?  @db.Text
+      createdAt          DateTime @default(now())
+
+      pesanan Pesanan @relation(fields: [pesananId], references: [id], onDelete: Cascade)
+      produk  Produk? @relation(fields: [produkId], references: [id], onDelete: SetNull)
+
+      @@index([pesananId])
+      @@map("detail_pesanan")
+    }

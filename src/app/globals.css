@@ -1,26 +1,136 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* === Token Asli docs/DESIGN.md (WCAG 2.2 AA) === */
+  --bg-storefront: #faf7f2;
+  --bg-admin: #f7f7f5;
+  --surface: #ffffff;
+  --text-primary: #2d2a26;
+  --text-muted: #5c564e;
+
+  --primary: #a84e32;
+  --primary-hover: #8e3f27;
+  --primary-decorative: #c86d51; /* Ikon/aksen/ilustrasi saja, bukan teks kecil */
+
+  --secondary: #4a6855;
+  --secondary-tint: #e8f0eb; /* Latar badge SELESAI / info handmade */
+
+  --danger: #b33535;
+  --danger-tint: #fee2e2; /* Latar alert error & badge DIBATALKAN */
+
+  /* === 5 Pasang Token Status Pesanan & Badge === */
+  --warning-text: #92400e; /* MENUNGGU_PEMBAYARAN, PO, stok terbatas */
+  --warning-bg: #fef3c7;
+  --info-text: #1e40af; /* DIKEMAS */
+  --info-bg: #dbeafe;
+  --success-text: #166534; /* LUNAS */
+  --success-bg: #dcfce7;
+  --shipped-text: #3730a3; /* DIKIRIM */
+  --shipped-bg: #e0e7ff;
+  --expired-text: #404040; /* KADALUARSA */
+  --expired-bg: #e5e5e5;
+
+  /* === Border & Focus === */
+  --border-warm: #e8e1d7; /* Dekoratif & garis kartu storefront */
+  --border-control: #8c8275; /* Input, checkbox, tombol outline, swatch (>= 3:1) */
+  --focus-ring: #a84e32;
+
+  /* === Elevation / Shadow === */
+  --shadow-sheet: 0 8px 24px rgba(45, 42, 38, 0.1);
+  --shadow-sticky: 6px 0 12px -6px rgba(45, 42, 38, 0.12);
+
+  /* === Alias Standar shadcn/ui === */
+  --background: var(--bg-storefront);
+  --foreground: var(--text-primary);
+  --card: var(--surface);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface);
+  --popover-foreground: var(--text-primary);
+  --primary-foreground: #ffffff;
+  --secondary-foreground: #ffffff;
+  --muted: var(--border-warm);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--border-warm);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--border-warm);
+  --input: var(--border-control);
+  --ring: var(--focus-ring);
 }
 
 @theme inline {
+  /* Warna Semantik & shadcn/ui */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-decorative: var(--primary-decorative);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-tint: var(--secondary-tint);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-border: var(--border);
+  --color-border-warm: var(--border-warm);
+  --color-border-control: var(--border-control);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-focus-ring: var(--focus-ring);
+
+  /* Permukaan Khusus */
+  --color-storefront: var(--bg-storefront);
+  --color-admin: var(--bg-admin);
+  --color-surface: var(--surface);
+
+  /* Badge Status Pesanan */
+  --color-warning-text: var(--warning-text);
+  --color-warning-bg: var(--warning-bg);
+  --color-info-text: var(--info-text);
+  --color-info-bg: var(--info-bg);
+  --color-success-text: var(--success-text);
+  --color-success-bg: var(--success-bg);
+  --color-shipped-text: var(--shipped-text);
+  --color-shipped-bg: var(--shipped-bg);
+  --color-expired-text: var(--expired-text);
+  --color-expired-bg: var(--expired-bg);
+
+  /* Shadow */
+  --shadow-sheet: var(--shadow-sheet);
+  --shadow-sticky: var(--shadow-sticky);
+
+  /* Tipografi Plus Jakarta Sans (dari src/app/layout.js) */
+  --font-sans:
+    var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* Focus ring keyboard WCAG 2.2 SC 2.4.13 (>= 2px, offset 2px) */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
 }

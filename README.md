@@ -4,7 +4,7 @@ Platform e-commerce full-stack untuk **Ei's Simple Art** — usaha rumahan keraj
 
 * **Tim:** Korban Titik Koma
 * **Repository:** `pw2026-eis-simple-art`
-* **Live:** *(Menyusul setelah deploy awal Vercel)*
+* **Live:** *pw2026-eis-simple-art.vercel.app*
 * **Mentor:** *(Menyusul)*
 
 ---
@@ -76,6 +76,7 @@ Catatan penggunaan AI **Zona Kuning** oleh tim selama pengembangan.
 | Tanggal | Anggota | Tool | Untuk apa | File / fitur |
 | :--- | :--- | :--- | :--- | :--- |
 | 2026-12-21 | Tim Korban Titik Koma | Gemini | Penyusunan & sinkronisasi dokumen spesifikasi proyek | `docs/PRD.md`, `docs/DATABASE.md`, `docs/DESIGN.md`, `docs/RULES.md`, `README.md` |
+| 2026-12-22 | Reiza | Gemini | Tambah helper `isAdmin`, `verifyOwnership`, sanitasi `returnTo`, cek `expiresAt`, dan opsi `returnTo` di `requirePageAdmin` | `src/lib/session.js` |
 
 ---
 

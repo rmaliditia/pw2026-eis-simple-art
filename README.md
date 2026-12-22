@@ -4,7 +4,7 @@ Platform e-commerce full-stack untuk **Ei's Simple Art** — usaha rumahan keraj
 
 * **Tim:** Korban Titik Koma
 * **Repository:** `pw2026-eis-simple-art`
-* **Live:** *pw2026-eis-simple-art.vercel.app*
+* **Live:** *(Menyusul setelah deploy awal Vercel)*
 * **Mentor:** *(Menyusul)*
 
 ---

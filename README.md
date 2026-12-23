@@ -1,11 +1,11 @@
 # Ei's Simple Art
 
-Platform e-commerce full-stack untuk **Ei's Simple Art** — usaha rumahan kerajinan tangan (*handmade craft*) di Ciawigebang, Kabupaten Kuningan, Jawa Barat. Aplikasi ini dibangun untuk menggantikan proses katalog dan pemesanan manual lewat chat menjadi platform web terstruktur bagi produk rajut jadi, alat & bahan merajut, serta informasi jasa jahit & permak lokal.
+Platform e-commerce full-stack untuk **Ei's Simple Art** — usaha rumahan kerajinan tangan (_handmade craft_) di Ciawigebang, Kabupaten Kuningan, Jawa Barat. Aplikasi ini dibangun untuk menggantikan proses katalog dan pemesanan manual lewat chat menjadi platform web terstruktur bagi produk rajut jadi, alat & bahan merajut, serta informasi jasa jahit & permak lokal.
 
-* **Tim:** Korban Titik Koma
-* **Repository:** `pw2026-eis-simple-art`
-* **Live:** *pw2026-eis-simple-art.vercel.app*
-* **Mentor:** *(Menyusul)*
+- **Tim:** Korban Titik Koma
+- **Repository:** `pw2026-eis-simple-art`
+- **Live:** _pw2026-eis-simple-art.vercel.app_
+- **Mentor:** _(Menyusul)_
 
 ---
 
@@ -13,40 +13,40 @@ Platform e-commerce full-stack untuk **Ei's Simple Art** — usaha rumahan keraj
 
 Setiap anggota bertanggung jawab atas fitur masing-masing secara utuh (UI/Frontend → Server/API → Database).
 
-| Nama | NPM | Peran | Fitur yang Dipegang |
-| :--- | :--- | :--- | :--- |
-| **Reiza Mohamad Aliditia** | `243040024` | Ketua (Project Lead) | Pondasi Next.js 16 + Prisma 7 + Supabase + Vercel, tema WCAG 2.2 AA, Autentikasi Better Auth (`/masuk`, Google OAuth), `/profil`, & fitur AI Gemini Deskripsi Produk |
-| **Teguh Albab Darun** | `243040003` | Anggota 1 | Dashboard Admin (`/dashboard`, 4 KPI, Checklist Onboarding), CRUD Produk & Stok (+ Upload Supabase Storage), CRUD Kategori, & Manajemen Pesanan Admin |
-| **Muhammad Andriansyah** | `233040010` | Anggota 2 | Storefront Publik (`/`, `/katalog` + live search & filter, `/produk/[slug]`, `/tentang`, `not-found.js`) & modul API Wilayah Indonesia (`src/lib/wilayah.js`) |
-| **Dion Marshall Avalon Adhiseputro** | `243040030` | Anggota 3 | Alur Transaksi User (`/keranjang`, `/checkout`, `/pesanan`), integrasi Midtrans Sandbox + Webhook, Notifikasi Email Resend, & koleksi uji Postman (`docs/`) |
+| Nama                                 | NPM         | Peran                | Fitur yang Dipegang                                                                                                                                                  |
+| :----------------------------------- | :---------- | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Reiza Mohamad Aliditia**           | `243040024` | Ketua (Project Lead) | Pondasi Next.js 16 + Prisma 7 + Supabase + Vercel, tema WCAG 2.2 AA, Autentikasi Better Auth (`/masuk`, Google OAuth), `/profil`, & fitur AI Gemini Deskripsi Produk |
+| **Teguh Albab Darun**                | `243040003` | Anggota 1            | Dashboard Admin (`/dashboard`, 4 KPI, Checklist Onboarding), CRUD Produk & Stok (+ Upload Supabase Storage), CRUD Kategori, & Manajemen Pesanan Admin                |
+| **Muhammad Andriansyah**             | `233040010` | Anggota 2            | Storefront Publik (`/`, `/katalog` + live search & filter, `/produk/[slug]`, `/tentang`, `not-found.js`) & modul API Wilayah Indonesia (`src/lib/wilayah.js`)        |
+| **Dion Marshall Avalon Adhiseputro** | `243040030` | Anggota 3            | Alur Transaksi User (`/keranjang`, `/checkout`, `/pesanan`), integrasi Midtrans Sandbox + Webhook, Notifikasi Email Resend, & koleksi uji Postman (`docs/`)          |
 
 ---
 
 ## Akun Demo
 
-*(Akan aktif setelah fase migrasi database & `prisma/seed.js` dijalankan.)*
+_(Akan aktif setelah fase migrasi database & `prisma/seed.js` dijalankan.)_
 
-* **Admin:** `admin@eissimpleart.demo` / `AdminDemo123!`
-* **User:** `user@eissimpleart.demo` / `UserDemo123!`
+- **Admin:** `admin@eissimpleart.demo` / `AdminDemo123!`
+- **User:** `user@eissimpleart.demo` / `UserDemo123!`
 
-*(Khusus keperluan demo, bukan password pribadi.)*
+_(Khusus keperluan demo, bukan password pribadi.)_
 
 ---
 
 ## ERD
 
-*(Gambar ERD `docs/erd.png` akan ditambahkan setelah skema Prisma dan migrasi awal selesai dibuat. Rancangan 10 tabel sementara dapat dilihat di [`docs/DATABASE.md`](docs/DATABASE.md).)*
+_(Gambar ERD `docs/erd.png` akan ditambahkan setelah skema Prisma dan migrasi awal selesai dibuat. Rancangan 10 tabel sementara dapat dilihat di [`docs/DATABASE.md`](docs/DATABASE.md).)_
 
 ---
 
 ## Tech Stack & API Publik
 
-* **Framework:** Next.js 16 (App Router, JavaScript, `src/`, alias `@/*`)
-* **Styling & UI:** Tailwind CSS, `shadcn/ui` (tema kustom WCAG 2.2 AA), `lucide-react`, `Plus Jakarta Sans`
-* **Database & Storage:** PostgreSQL (Supabase), Prisma 7 (`@prisma/adapter-pg`), Supabase Storage
-* **Autentikasi:** Better Auth (Email/Password + Google OAuth)
-* **API Publik:** [API Wilayah Indonesia](https://github.com/emsifa/api-wilayah-indonesia) (`emsifa/api-wilayah-indonesia`)
-* **Deployment:** Vercel
+- **Framework:** Next.js 16 (App Router, JavaScript, `src/`, alias `@/*`)
+- **Styling & UI:** Tailwind CSS, `shadcn/ui` (tema kustom WCAG 2.2 AA), `lucide-react`, `Plus Jakarta Sans`
+- **Database & Storage:** PostgreSQL (Supabase), Prisma 7 (`@prisma/adapter-pg`), Supabase Storage
+- **Autentikasi:** Better Auth (Email/Password + Google OAuth)
+- **API Publik:** [API Wilayah Indonesia](https://github.com/emsifa/api-wilayah-indonesia) (`emsifa/api-wilayah-indonesia`)
+- **Deployment:** Vercel
 
 ---
 
@@ -65,7 +65,7 @@ cp .env.example .env
 npm run dev
 ```
 
-*(Instruksi migrasi & seed Prisma akan ditambahkan setelah inisialisasi proyek Next.js dan Prisma selesai di Fase 0.)*
+_(Instruksi migrasi & seed Prisma akan ditambahkan setelah inisialisasi proyek Next.js dan Prisma selesai di Fase 0.)_
 
 ---
 
@@ -73,29 +73,30 @@ npm run dev
 
 Catatan penggunaan AI **Zona Kuning** oleh tim selama pengembangan.
 
-| Tanggal | Anggota | Tool | Untuk apa | File / fitur |
-| :--- | :--- | :--- | :--- | :--- |
-| 2026-12-21 | Tim Korban Titik Koma | Gemini | Penyusunan & sinkronisasi dokumen spesifikasi proyek | `docs/PRD.md`, `docs/DATABASE.md`, `docs/DESIGN.md`, `docs/RULES.md`, `README.md` |
-| 2026-12-22 | Reiza | Gemini | Tambah helper `isAdmin`, `verifyOwnership`, sanitasi `returnTo`, cek `expiresAt`, dan opsi `returnTo` di `requirePageAdmin` | `src/lib/session.js` |
+| Tanggal    | Anggota               | Tool   | Untuk apa                                                                                                                   | File / fitur                                                                      |
+| :--------- | :-------------------- | :----- | :-------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| 2026-12-21 | Tim Korban Titik Koma | Gemini | Penyusunan & sinkronisasi dokumen spesifikasi proyek                                                                        | `docs/PRD.md`, `docs/DATABASE.md`, `docs/DESIGN.md`, `docs/RULES.md`, `README.md` |
+| 2026-12-22 | Reiza                 | Gemini | Tambah helper `isAdmin`, `verifyOwnership`, sanitasi `returnTo`, cek `expiresAt`, dan opsi `returnTo` di `requirePageAdmin` | `src/lib/session.js`                                                              |
+| 2026-12-23 | Reiza                 | Gemini | Buat helper format Rupiah/tanggal (`Asia/Jakarta`) dan komponen badge 7 status pesanan sesuai WCAG 2.2 AA                   | `src/lib/format.js`, `src/components/shared/StatusBadge.jsx`                      |
 
 ---
 
 ## Fitur Eksplorasi yang Direncanakan
 
-*(Lokasi kode akan dilengkapi setelah masing-masing fitur selesai diimplementasikan dan berjalan di URL live Vercel.)*
+_(Lokasi kode akan dilengkapi setelah masing-masing fitur selesai diimplementasikan dan berjalan di URL live Vercel.)_
 
-* **Login Sosial Google** (Better Auth) — *Reiza*
-* **Fitur AI Gemini** (Generator Deskripsi Produk) — *Reiza*
-* **Upload Gambar** (Supabase Storage + auto-delete) — *Teguh*
-* **Klien Nyata UMKM** (Ei's Simple Art + bukti persetujuan) — *Andriansyah*
-* **Payment Gateway** (Midtrans Sandbox + Webhook) — *Dion*
-* **Notifikasi Email** (Resend) — *Dion*
+- **Login Sosial Google** (Better Auth) — _Reiza_
+- **Fitur AI Gemini** (Generator Deskripsi Produk) — _Reiza_
+- **Upload Gambar** (Supabase Storage + auto-delete) — _Teguh_
+- **Klien Nyata UMKM** (Ei's Simple Art + bukti persetujuan) — _Andriansyah_
+- **Payment Gateway** (Midtrans Sandbox + Webhook) — _Dion_
+- **Notifikasi Email** (Resend) — _Dion_
 
 ---
 
 ## Dokumentasi Proyek
 
-* [`docs/PRD.md`](docs/PRD.md) — Kebutuhan produk, kontrak REST API, pembagian peran, & kriteria penerimaan.
-* [`docs/DATABASE.md`](docs/DATABASE.md) — Rancangan skema Prisma 7, aturan integritas data, & data seed.
-* [`docs/DESIGN.md`](docs/DESIGN.md) — Panduan desain visual, palet warna WCAG 2.2 AA, & standar UX.
-* [`docs/RULES.md`](docs/RULES.md) — Standar kode, alur kerja Git/PR, keamanan, & aturan penggunaan AI.
+- [`docs/PRD.md`](docs/PRD.md) — Kebutuhan produk, kontrak REST API, pembagian peran, & kriteria penerimaan.
+- [`docs/DATABASE.md`](docs/DATABASE.md) — Rancangan skema Prisma 7, aturan integritas data, & data seed.
+- [`docs/DESIGN.md`](docs/DESIGN.md) — Panduan desain visual, palet warna WCAG 2.2 AA, & standar UX.
+- [`docs/RULES.md`](docs/RULES.md) — Standar kode, alur kerja Git/PR, keamanan, & aturan penggunaan AI.

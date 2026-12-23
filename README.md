@@ -78,7 +78,7 @@ Catatan penggunaan AI **Zona Kuning** oleh tim selama pengembangan.
 | 2026-12-21 | Tim Korban Titik Koma | Gemini | Penyusunan & sinkronisasi dokumen spesifikasi proyek                                                                        | `docs/PRD.md`, `docs/DATABASE.md`, `docs/DESIGN.md`, `docs/RULES.md`, `README.md` |
 | 2026-12-22 | Reiza                 | Gemini | Tambah helper `isAdmin`, `verifyOwnership`, sanitasi `returnTo`, cek `expiresAt`, dan opsi `returnTo` di `requirePageAdmin` | `src/lib/session.js`                                                              |
 | 2026-12-23 | Reiza                 | Gemini | Buat helper format Rupiah/tanggal (`Asia/Jakarta`) dan komponen badge 7 status pesanan sesuai WCAG 2.2 AA                   | `src/lib/format.js`, `src/components/shared/StatusBadge.jsx`                      |
-
+| 2026-12-23 | Teguh                 | Claude | Layout dashboard admin kode dibantu AI (sidebar, menu HP) | `src/app/dashboard/layout.js`, `src/app/dashboard/page.js`, `src/components/dashboard/AdminSidebar.jsx`, `src/components/dashboard/AdminMobileNav.jsx`, `src/components/dashboard/AdminTopbar.jsx`, `src/app/dashboard/loading.js`, `src/app/dashboard/error.js`
 ---
 
 ## Fitur Eksplorasi yang Direncanakan

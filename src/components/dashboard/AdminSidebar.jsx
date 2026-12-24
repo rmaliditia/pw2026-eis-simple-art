@@ -99,18 +99,15 @@ export function AdminSidebarContent({
 
   return (
     <>
-      <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border-warm pr-16 pl-4 lg:pr-4">
+      <div className="flex h-16 shrink-0 flex-col justify-center border-b border-border-warm pr-14 pl-4 lg:pr-4">
         <Link
           href="/dashboard"
           onClick={onNavigasi}
-          className={cn(
-            "flex min-h-11 min-w-0 items-center rounded-lg text-sm font-medium",
-            FOCUS_RING,
-          )}
+          className="inline-flex min-h-11 w-fit shrink-0 items-center rounded-lg text-lg font-semibold tracking-tight whitespace-nowrap text-[var(--text-primary)] transition-colors hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] md:text-xl"
         >
-          <span className="truncate">Ei&apos;s Simple Art</span>
+          Ei&apos;s Simple Art
         </Link>
-        <span className="shrink-0 rounded-full border border-border-warm bg-admin px-2 py-1 text-xs font-medium text-(--text-muted)">
+        <span className="text-xs leading-none font-medium text-[var(--text-muted)]">
           Admin
         </span>
       </div>

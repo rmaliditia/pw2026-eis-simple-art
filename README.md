@@ -4,7 +4,7 @@ Platform e-commerce full-stack untuk **Ei's Simple Art** — usaha rumahan keraj
 
 - **Tim:** Korban Titik Koma
 - **Repository:** `pw2026-eis-simple-art`
-- **Live:** _pw2026-eis-simple-art.vercel.app_
+- **Live:** _https://pw2026-eis-simple-art.vercel.app_
 - **Mentor:** _(Menyusul)_
 
 ---
@@ -73,11 +73,13 @@ _(Instruksi migrasi & seed Prisma akan ditambahkan setelah inisialisasi proyek N
 
 Catatan penggunaan AI **Zona Kuning** oleh tim selama pengembangan.
 
-| Tanggal    | Anggota               | Tool   | Untuk apa                                                                                                                   | File / fitur                                                                      |
-| :--------- | :-------------------- | :----- | :-------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| 2026-12-21 | Tim Korban Titik Koma | Gemini | Penyusunan & sinkronisasi dokumen spesifikasi proyek                                                                        | `docs/PRD.md`, `docs/DATABASE.md`, `docs/DESIGN.md`, `docs/RULES.md`, `README.md` |
-| 2026-12-22 | Reiza                 | Gemini | Tambah helper `isAdmin`, `verifyOwnership`, sanitasi `returnTo`, cek `expiresAt`, dan opsi `returnTo` di `requirePageAdmin` | `src/lib/session.js`                                                              |
-| 2026-12-23 | Reiza                 | Gemini | Buat helper format Rupiah/tanggal (`Asia/Jakarta`) dan komponen badge 7 status pesanan sesuai WCAG 2.2 AA                   | `src/lib/format.js`, `src/components/shared/StatusBadge.jsx`                      |
+| Tanggal    | Anggota               | Tool   | Untuk apa                                                                                                                                                                  | File / fitur                                                                                                                                                                                                                                                                              |
+| :--------- | :-------------------- | :----- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-21 | Tim Korban Titik Koma | Gemini | Penyusunan & sinkronisasi dokumen spesifikasi proyek                                                                                                                       | `docs/PRD.md`, `docs/DATABASE.md`, `docs/DESIGN.md`, `docs/RULES.md`, `README.md`                                                                                                                                                                                                         |
+| 2026-12-22 | Reiza                 | Gemini | Tambah helper `isAdmin`, `verifyOwnership`, sanitasi `returnTo`, cek `expiresAt`, dan opsi `returnTo` di `requirePageAdmin`                                                | `src/lib/session.js`                                                                                                                                                                                                                                                                      |
+| 2026-12-23 | Reiza                 | Gemini | Buat helper format Rupiah/tanggal (`Asia/Jakarta`) dan komponen badge 7 status pesanan sesuai WCAG 2.2 AA                                                                  | `src/lib/format.js`, `src/components/shared/StatusBadge.jsx`                                                                                                                                                                                                                              |
+| 2026-12-24 | Reiza                 | Gemini | Buat halaman login/daftar `/masuk` (Better Auth & Google OAuth), perbaiki `mapAuthError` (prioritas kode error, status HTTP, timeout), dan typo _focus ring_ tombol Google | `src/app/masuk/page.js`, `src/app/masuk/loading.js`, `src/app/masuk/error.js`, `src/components/auth/AuthCard.jsx`, `src/components/auth/AuthEmailForm.jsx`, `src/components/auth/GoogleAuthButton.jsx`, `src/components/auth/PasswordRuleHint.jsx`, `src/components/auth/auth-helpers.js` |
+| 2026-12-24 | Reiza                 | Gemini | Hardening pool koneksi Prisma (`max`, `idleTimeoutMillis`, `connectionTimeoutMillis`, `keepAlive`, `keepAliveInitialDelayMillis`, listener error, dan cache adapter)       | `src/lib/prisma.js`                                                                                                                                                                                                                                                                       |
 
 ---
 

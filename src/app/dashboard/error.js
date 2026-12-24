@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export default function DashboardError({ error, retry }) {
+export default function DashboardError({ error, reset, retry }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -12,13 +12,13 @@ export default function DashboardError({ error, retry }) {
   return (
     <div
       role="alert"
-      className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-xl border border-(--danger) bg-(--surface) p-6 text-center"
+      className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-xl border border-danger bg-surface p-6 text-center"
     >
       <TriangleAlert
         size={40}
         strokeWidth={1.75}
         aria-hidden="true"
-        className="text-(--danger)"
+        className="text-danger"
       />
       <h2 className="text-base font-semibold">Dashboard gagal dimuat</h2>
       <p className="text-sm text-(--text-muted)">
@@ -26,8 +26,8 @@ export default function DashboardError({ error, retry }) {
       </p>
       <Button
         type="button"
-        onClick={() => retry()}
-        className="min-h-11 bg-(--primary) px-4 text-white hover:bg-(--primary-hover)"
+        onClick={() => (retry ?? reset)?.()}
+        className="min-h-11 bg-primary px-4 text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
       >
         Coba Lagi
       </Button>

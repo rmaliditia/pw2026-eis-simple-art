@@ -1,4 +1,3 @@
-import AdminMobileNav from "@/components/dashboard/AdminMobileNav";
 import AdminSidebar from "@/components/dashboard/AdminSidebar";
 import AdminTopbar from "@/components/dashboard/AdminTopbar";
 import { prisma } from "@/lib/prisma";
@@ -26,20 +25,16 @@ export default async function DashboardLayout({ children }) {
   // Jangan dibungkus try/catch: redirect() bekerja lewat throw.
   const session = await requirePageAdmin("/dashboard");
   const jumlahPesanan = await hitungPesananPerluDiproses();
+  const namaAdmin = session?.user?.name || "Admin";
 
   return (
-    <div className="min-h-dvh bg-(--bg-admin) text-(--text-primary) lg:flex">
-      <AdminSidebar
-        namaAdmin={session.user.name}
-        jumlahPesanan={jumlahPesanan}
-      />
+    <div className="min-h-dvh bg-admin text-(--text-primary) lg:flex">
+      <AdminSidebar namaAdmin={namaAdmin} jumlahPesanan={jumlahPesanan} />
       <div className="min-w-0 flex-1">
-        <AdminMobileNav
-          namaAdmin={session.user.name}
-          jumlahPesanan={jumlahPesanan}
-        />
-        <AdminTopbar />
-        <main className="p-4 sm:p-6">{children}</main>
+        <AdminTopbar namaAdmin={namaAdmin} jumlahPesanan={jumlahPesanan} />
+        <main className="px-4 pt-4 pb-24 sm:px-6 sm:pt-6 md:pb-6">
+          {children}
+        </main>
       </div>
     </div>
   );

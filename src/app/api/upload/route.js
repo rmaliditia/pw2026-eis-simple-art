@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/session";
+import { uploadToSupabaseStorage } from "@/lib/supabase-storage";
 
 const BUCKET = "produk";
 const FOLDER = "produk";
@@ -16,12 +17,15 @@ const FILE_RULE_MESSAGE =
 const SERVER_ERROR_MESSAGE =
   "Foto belum berhasil diunggah. Silakan coba beberapa saat lagi.";
 
-function errorResponse(message, status) {
-  return NextResponse.json({ error: message }, { status });
+function errorResponse(message, status, details) {
+  const body = details ? { error: message, details } : { error: message };
+  return NextResponse.json(body, { status });
 }
 
 // Deteksi tipe dari isi file (magic bytes), karena file.type bisa dipalsukan
 function detectImageType(buffer) {
+  if (!buffer || buffer.length < 12) return null;
+
   if (buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) {
     return "image/jpeg";
   }
@@ -60,63 +64,55 @@ export async function POST(request) {
 
     const files = formData.getAll("file");
     if (files.length === 0) {
-      return errorResponse("Foto belum dipilih.", 400);
+      return errorResponse("Foto belum dipilih.", 400, {
+        file: "File foto wajib dipilih.",
+      });
     }
     if (files.length > 1) {
-      return errorResponse("Unggah satu foto dalam satu kali kirim.", 400);
+      return errorResponse("Unggah satu foto dalam satu kali kirim.", 400, {
+        file: "Hanya satu file foto yang diizinkan.",
+      });
     }
 
     const file = files[0];
-    if (typeof file === "string") {
-      return errorResponse("Field file harus berisi foto.", 400);
+    if (
+      !file ||
+      typeof file === "string" ||
+      typeof file.arrayBuffer !== "function"
+    ) {
+      return errorResponse("Field file harus berisi foto.", 400, {
+        file: "Field file harus berisi foto.",
+      });
     }
-    if (file.size === 0) {
-      return errorResponse("File foto kosong.", 400);
+    if (file.size <= 0) {
+      return errorResponse("File foto kosong.", 400, {
+        file: "File foto tidak boleh kosong.",
+      });
     }
     if (file.size > MAX_SIZE || !ALLOWED_TYPES.includes(file.type)) {
-      return errorResponse(FILE_RULE_MESSAGE, 400);
+      return errorResponse(FILE_RULE_MESSAGE, 400, {
+        file: FILE_RULE_MESSAGE,
+      });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const contentType = detectImageType(buffer);
     if (!contentType) {
-      return errorResponse(FILE_RULE_MESSAGE, 400);
-    }
-
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!supabaseUrl || !serviceRoleKey) {
-      console.error("[POST /api/upload] Environment Supabase belum diatur.");
-      return errorResponse(SERVER_ERROR_MESSAGE, 500);
+      return errorResponse(FILE_RULE_MESSAGE, 400, {
+        file: FILE_RULE_MESSAGE,
+      });
     }
 
     // Nama asli file sengaja tidak dipakai
-    const gambarPath = `${FOLDER}/${Date.now()}-${randomUUID()}.${EXTENSIONS[contentType]}`;
+    const objectPath = `${FOLDER}/${Date.now()}-${randomUUID()}.${EXTENSIONS[contentType]}`;
 
-    const uploadResponse = await fetch(
-      `${supabaseUrl}/storage/v1/object/${BUCKET}/${gambarPath}`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${serviceRoleKey}`,
-          apikey: serviceRoleKey,
-          "Content-Type": contentType,
-          "x-upsert": "false",
-        },
-        body: buffer,
-      },
-    );
-
-    if (!uploadResponse.ok) {
-      console.error(
-        "[POST /api/upload] Supabase Storage gagal:",
-        uploadResponse.status,
-        await uploadResponse.text(),
-      );
-      return errorResponse(SERVER_ERROR_MESSAGE, 500);
-    }
-
-    const gambarUrl = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${gambarPath}`;
+    const { publicUrl: gambarUrl, objectPath: gambarPath } =
+      await uploadToSupabaseStorage({
+        bucket: BUCKET,
+        objectPath,
+        buffer,
+        contentType,
+      });
 
     return NextResponse.json(
       {
@@ -130,3 +126,4 @@ export async function POST(request) {
     return errorResponse(SERVER_ERROR_MESSAGE, 500);
   }
 }
+

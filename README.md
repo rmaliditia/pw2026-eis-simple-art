@@ -86,6 +86,7 @@ Catatan penggunaan AI **Zona Kuning** oleh tim selama pengembangan.
 | 2026-12-25 | Reiza           | Gemini | Implementasi navigasi publik (`PublicNavbar`, `BottomNav`, `Footer`), pembungkus `StorefrontShell` dan pemasangannya di root layout, serta halaman 404 kustom | `src/components/storefront/PublicNavbar.jsx`, `src/components/storefront/BottomNav.jsx`, `src/components/storefront/Footer.jsx`, `src/components/storefront/StorefrontShell.jsx`, `src/app/layout.js`, `src/app/not-found.js` |
 | 2026-12-25 | Dion            | Gemini | Implementasi REST API Keranjang (`GET`/`POST` tambah & gabung item, validasi stok, aturan keras `bisaCustom`, serta `PATCH`/`DELETE` dengan `requireAuth` & `verifyOwnership`) | `src/app/api/keranjang/route.js`, `src/app/api/keranjang/[id]/route.js` |
 | 2026-12-25 | Dion            | Gemini | Implementasi halaman `/keranjang` (`loading.js`, `error.js`), komponen reusable `TransactionStepper`, `CartClient`, dan `CartItemCard` sesuai token WCAG 2.2 AA | `src/app/keranjang/page.js`, `src/app/keranjang/loading.js`, `src/app/keranjang/error.js`, `src/components/transaksi/TransactionStepper.jsx`, `src/components/keranjang/CartClient.jsx`, `src/components/keranjang/CartItemCard.jsx` |
+| 2026-12-25 | Dion            | Gemini | Implementasi REST API Cek Ongkir publik (`GET` berdasarkan `?kodeProvinsi=...` dengan validasi format dan fallback otomatis ke baris `"DEFAULT"`) | `src/app/api/ongkir/route.js` |
 ---
 
 ## Fitur Eksplorasi yang Direncanakan

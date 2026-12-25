@@ -1,4 +1,5 @@
 import { Plus_Jakarta_Sans } from "next/font/google";
+import StorefrontShell from "@/components/storefront/StorefrontShell";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -37,7 +38,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="id" className={plusJakartaSans.variable}>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        {children}
+        <StorefrontShell>{children}</StorefrontShell>
       </body>
     </html>
   );

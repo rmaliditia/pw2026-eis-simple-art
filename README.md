@@ -1,4 +1,4 @@
-# Ei's Simple Art
+`# Ei's Simple Art
 
 Platform e-commerce full-stack untuk **Ei's Simple Art** — usaha rumahan kerajinan tangan (_handmade craft_) di Ciawigebang, Kabupaten Kuningan, Jawa Barat. Aplikasi ini dibangun untuk menggantikan proses katalog dan pemesanan manual lewat chat menjadi platform web terstruktur bagi produk rajut jadi, alat & bahan merajut, serta informasi jasa jahit & permak lokal.
 
@@ -84,6 +84,7 @@ Catatan penggunaan AI **Zona Kuning** oleh tim selama pengembangan.
 | 2026-12-24 | Reiza                 | Gemini | Hardening pool koneksi Prisma (`max`, `idleTimeoutMillis`, `connectionTimeoutMillis`, `keepAlive`, `keepAliveInitialDelayMillis`, listener error, dan cache adapter)                              | `src/lib/prisma.js`                                                                                                                                                                                                                                                                       |
 | 2026-12-24 | Reiza                 | Gemini | Revisi layout dashboard admin (penyatuan header mobile, FAB `+` mobile, tombol hamburger tanpa border, placeholder `/dashboard`, migrasi `signOut` ke `auth-client` dan fallback `retry`/`reset`) | `src/app/dashboard/layout.js`, `src/app/dashboard/page.js`, `src/app/dashboard/error.js`, `src/components/dashboard/AdminMobileNav.jsx`, `src/components/dashboard/AdminSidebar.jsx`, `src/components/dashboard/AdminTopbar.jsx`                                                          |
 | 2026-12-24 | Teguh                 | Claude-Gemini| Membuat endpoint upload gambar (cek role ADMIN, validasi tipe & ukuran, unggah ke Supabase Storage), debugging error 500 karena URL Supabase, dan menyusun request uji Postman | `src/app/api/upload/route.js`, docs/ (koleksi Postman) |
+| 2026-12-25 | Reiza           | Gemini | Implementasi navigasi publik (`PublicNavbar`, `BottomNav`, `Footer`), pembungkus `StorefrontShell` dan pemasangannya di root layout, serta halaman 404 kustom | `src/components/storefront/PublicNavbar.jsx`, `src/components/storefront/BottomNav.jsx`, `src/components/storefront/Footer.jsx`, `src/components/storefront/StorefrontShell.jsx`, `src/app/layout.js`, `src/app/not-found.js` |
 ---
 
 ## Fitur Eksplorasi yang Direncanakan
@@ -105,3 +106,4 @@ _(Lokasi kode akan dilengkapi setelah masing-masing fitur selesai diimplementasi
 - [`docs/DATABASE.md`](docs/DATABASE.md) — Rancangan skema Prisma 7, aturan integritas data, & data seed.
 - [`docs/DESIGN.md`](docs/DESIGN.md) — Panduan desain visual, palet warna WCAG 2.2 AA, & standar UX.
 - [`docs/RULES.md`](docs/RULES.md) — Standar kode, alur kerja Git/PR, keamanan, & aturan penggunaan AI.
+`

@@ -13,7 +13,7 @@ import {
 import { getServerSession } from "@/lib/session";
 
 export const metadata = {
-  title: "Masuk & Daftar — Ei's Simple Art",
+  title: "Masuk & Daftar",
   description:
     "Masuk atau buat akun baru untuk menyimpan keranjang, memesan produk rajut handmade, dan memantau status pesananmu di Ei's Simple Art.",
 };
@@ -43,7 +43,7 @@ export default async function MasukPage({ searchParams }) {
   return (
     <div className="flex min-h-dvh w-full flex-col bg-storefront text-(--text-primary)">
       <header className="w-full border-b border-border-warm bg-surface">
-        <div className="mx-auto grid w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2 sm:px-6 lg:px-8">
+        <div className="mx-auto grid h-16 w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-6 lg:px-8">
           <Button
             variant="ghost"
             render={<Link href="/" />}
@@ -58,9 +58,12 @@ export default async function MasukPage({ searchParams }) {
             <span className="whitespace-nowrap">Kembali</span>
           </Button>
 
-          <span className="text-base font-semibold whitespace-nowrap text-(--text-primary)">
+          <Link
+            href="/"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg text-lg font-semibold tracking-tight whitespace-nowrap text-[var(--text-primary)] transition-colors hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] md:text-xl"
+          >
             Ei&apos;s Simple Art
-          </span>
+          </Link>
 
           <div aria-hidden="true" />
         </div>

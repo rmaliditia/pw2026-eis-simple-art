@@ -126,6 +126,60 @@ Gunakan `Plus Jakarta Sans` (dimuat lewat `next/font/google` di `src/app/layout.
 | **Elevation / Shadow**                          | `shadow-card` / `shadow-sheet` / `shadow-sticky` | Kartu: border `1px` tanpa shadow berat; Dropdown/Sheet: `0 8px 24px rgba(45,42,38,0.10)`; Kolom sticky admin: `6px 0 12px -6px rgba(45,42,38,0.12)`          | Utamakan pemisah border halus agar ringan di HP murah                                                                   |
 | **Ikon** _(Sumber: Video 3, Video 7)_           | `icon-sm / md / lg`                              | `16px` (inline), `20px` (tombol/form), `24px` (navigasi bawah & kategori)                                                                                    | WAJIB satu keluarga: `lucide-react` (`strokeWidth={1.75}`); ikon kategori ringan agar tidak bersaing dengan foto produk |
 
+### D. Identitas Logo Resmi (Wordmark — Fixed)
+
+Logo resmi **Ei's Simple Art** ditetapkan dalam bentuk **typographic wordmark murni berbasis kode** (tanpa aset gambar/PNG/SVG ikon terpisah) agar ringan, tajam di semua resolusi layar, dan seragam di seluruh halaman (Storefront, `/masuk`, maupun `/dashboard`).
+
+#### 1. Spesifikasi Baku Wordmark
+
+| Atribut                | Ketentuan Resmi (Fixed)                                                                                              | Keterangan / Aksesibilitas                                                                                                                 |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Teks Resmi**         | `Ei's Simple Art` (di JSX: `Ei&apos;s Simple Art`)                                                                   | Wajib _Title Case_, tanpa variasi singkatan atau huruf kapital semua                                                                       |
+| **Tipografi**          | `Plus Jakarta Sans` (`font-sans`, mewarisi `--font-plus-jakarta-sans`)                                               | Tidak boleh mengganti jenis font khusus untuk logo                                                                                         |
+| **Ukuran & Bobot**     | Mobile `18px` (`text-lg`), Tablet/Desktop `20px` (`md:text-xl`), Weight `600` (`font-semibold`)                      | Diikuti `tracking-tight` (`-0.025em`)                                                                                                      |
+| **Warna Default**      | `text-[var(--text-primary)]` (`#2D2A26`)                                                                             | Kontras `14,28:1` di `#FFFFFF` · `13,36:1` di `#FAF7F2` (LOLOS AAA)                                                                        |
+| **Warna Hover**        | `transition-colors hover:text-[var(--primary)]` (`#A84E32`)                                                          | Kontras `5,53:1` di `#FFFFFF` · `5,17:1` di `#FAF7F2` (LOLOS AA)                                                                           |
+| **Focus Ring**         | `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2` | Sesuaikan `focus-visible:ring-offset-[...]` dengan warna latar induk (`--surface`, `--bg-storefront`, atau `--bg-admin`) — LOLOS SC 2.4.13 |
+| **Target Sentuh**      | `inline-flex min-h-11 shrink-0 items-center rounded-lg`                                                              | Tinggi minimal `44px` (WCAG 2.2 & ramah jempol mobile)                                                                                     |
+| **Padding & Perataan** | Navbar: `px-1`; Footer / header kolom kiri: tanpa `px-*` agar rata kiri sejajar paragraf di bawahnya                 | `shrink-0` wajib dipertahankan di kontainer flex agar tidak menyusut                                                                       |
+
+#### 2. Kode Referensi Baku (Wajib Dipakai Seluruh Tim)
+
+**a. Varian Navbar (`PublicNavbar.jsx`) — interaktif ke `/`:**
+
+```jsx
+<Link
+  className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-1 text-lg font-semibold tracking-tight text-[var(--text-primary)] transition-colors hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] md:text-xl"
+  href="/"
+>
+  Ei&apos;s Simple Art
+</Link>
+```
+
+**b. Varian Footer (`Footer.jsx`) — rata kiri tanpa padding horizontal:**
+
+```jsx
+<Link
+  className="inline-flex min-h-11 items-center rounded-lg text-lg font-semibold tracking-tight text-[var(--text-primary)] transition-colors hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] md:text-xl"
+  href="/"
+>
+  Ei&apos;s Simple Art
+</Link>
+```
+
+**c. Varian Konteks Khusus (`/masuk` & Sidebar `/dashboard`):**
+
+- Di `/masuk` (latar `--bg-storefront` atau kartu `--surface`): gunakan kelas wordmark yang sama dan sesuaikan `focus-visible:ring-offset-[var(--bg-storefront)]` bila diletakkan langsung di atas latar halaman.
+- Di Sidebar `/dashboard`: gunakan wordmark yang sama menuju `/dashboard` (atau `/`), dan jika perlu penanda peran admin, letakkan label `Admin` terpisah di bawah/sampingnya sebagai teks `text-xs font-medium text-[var(--text-muted)]` — bukan mengubah teks logo.
+
+#### 3. Aturan Penggunaan (Do / Don't)
+
+- **WAJIB:** Gunakan persis tulisan `Ei's Simple Art`, warna token `--text-primary` / `--primary`, dan tinggi target ketuk minimal `min-h-11` (`44px`) untuk setiap logo yang dapat diklik.
+- **WAJIB:** Gunakan elemen `<Link>` (bukan `<h1>`) pada Navbar dan Footer agar tag `<h1>` tetap dicadangkan untuk judul utama konten tiap halaman.
+- **DILARANG:** Mengubah ejaan atau kapitalisasi (`EI'S SIMPLE ART`, `ei's simple art`, `Eis Simple Art` tanpa apostrof).
+- **DILARANG:** Menambahkan ikon benang/rajut, kotak latar berwarna, gradasi teks, _drop shadow_, atau font berbeda pada wordmark tanpa pembaruan resmi di dokumen ini.
+- **DILARANG:** Memakai warna `--primary-decorative` (`#C86D51`) pada teks wordmark karena tidak lolos kontras WCAG 2.2 AA untuk teks normal (`3,64:1`).
+
 ---
 
 ## 4. Spesifikasi Komponen UI
@@ -429,3 +483,7 @@ _(Catatan: Angka studi kasus di video seperti `3,5× konversi` / `2% → 7%` Vid
 3. **Ulasan Bergambar & Rating:** Model `Ulasan` belum termasuk dalam 10 tabel v1 (`DATABASE.md`). Agar tidak melanggar etika anti-data-palsu (Video 1), blok ulasan bergambar **tidak dirender dengan data dummy** di v1 dan disiapkan untuk fase lanjutan bila tabel `Ulasan` ditambahkan.
 4. **Swatch Foto Benang Asli vs Nama Warna:** Skema v1 menyimpan `pilihanWarna String[]`. Di v1, UI menampilkan _visual swatch_ warna benang terpetakan (`Krem`, `Terakota`, `Sage`, dll.) dengan label teks; dukungan URL foto potongan benang per varian dicatat sebagai peningkatan opsional berikutnya.
 5. **Aset Foto Close-Up & _In Scale_ + Konfirmasi Final UMKM:** Foto tekstur close-up, foto skala/pemakaian, harga final 8 produk bertanda _Sementara_, dan persetujuan tertulis kebijakan Garansi Retur diasumsikan akan dilengkapi saat koordinasi lapangan dengan pemilik **Ei's Simple Art** (Andriansyah).
+
+```
+
+```

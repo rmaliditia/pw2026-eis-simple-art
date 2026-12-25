@@ -16,12 +16,54 @@ function getSupabaseStorageConfig() {
   };
 }
 
-function encodeObjectPath(objectPath) {
-  return objectPath
+function normalizeObjectPath(objectPath) {
+  const segments = String(objectPath ?? "")
     .split("/")
-    .filter(Boolean)
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
+    .filter(Boolean);
+
+  if (
+    segments.length === 0 ||
+    segments.some((s) => s === "." || s === ".." || s.includes("\\"))
+  ) {
+    throw new Error("Path objek Supabase Storage tidak valid.");
+  }
+
+  return {
+    normalizedPath: segments.join("/"),
+    encodedPath: segments.map((s) => encodeURIComponent(s)).join("/"),
+  };
+}
+
+function isObjectNotFoundResponse(status, errorText) {
+  if (status !== 404 && status !== 400) return false;
+  if (!errorText) return status === 404;
+
+  try {
+    const parsed = JSON.parse(errorText);
+    const message = String(parsed?.message ?? "").toLowerCase();
+    const error = String(parsed?.error ?? "").toLowerCase();
+
+    // Jangan sembunyikan salah nama bucket atau tenant sebagai "file sudah tidak ada"
+    if (
+      message.includes("bucket not found") ||
+      error === "nosuchbucket" ||
+      message.includes("tenant not found") ||
+      error === "tenantnotfound"
+    ) {
+      return false;
+    }
+
+    return (
+      status === 404 ||
+      String(parsed?.statusCode) === "404" ||
+      error === "not_found" ||
+      error === "nosuchkey" ||
+      message.includes("object not found") ||
+      message.includes("resource was not found")
+    );
+  } catch {
+    return status === 404;
+  }
 }
 
 /**
@@ -34,9 +76,13 @@ export async function uploadToSupabaseStorage({
   buffer,
   contentType,
 }) {
+  if (typeof bucket !== "string" || !bucket.trim()) {
+    throw new Error("Nama bucket Supabase Storage tidak valid.");
+  }
+
   const { baseUrl, serviceRoleKey } = getSupabaseStorageConfig();
-  const encodedBucket = encodeURIComponent(bucket);
-  const encodedPath = encodeObjectPath(objectPath);
+  const encodedBucket = encodeURIComponent(bucket.trim());
+  const { normalizedPath, encodedPath } = normalizeObjectPath(objectPath);
 
   const uploadUrl = `${baseUrl}/storage/v1/object/${encodedBucket}/${encodedPath}`;
 
@@ -47,7 +93,7 @@ export async function uploadToSupabaseStorage({
       Authorization: `Bearer ${serviceRoleKey}`,
       "Content-Type": contentType,
       "x-upsert": "false",
-      "cache-control": "31536000",
+      "cache-control": "max-age=31536000",
     },
     body: buffer,
   });
@@ -60,19 +106,26 @@ export async function uploadToSupabaseStorage({
   }
 
   const publicUrl = `${baseUrl}/storage/v1/object/public/${encodedBucket}/${encodedPath}`;
-  return { publicUrl, objectPath };
+  return { publicUrl, objectPath: normalizedPath };
 }
 
 /**
  * Menghapus objek dari Supabase Storage secara aman (idempotent).
- * Jika file sudah tidak ada (404), tetap dianggap berhasil.
+ * Jika file sudah tidak ada (404 / HTTP 400 dengan statusCode 404), tetap dianggap berhasil.
  */
 export async function deleteFromSupabaseStorage({ bucket, objectPath }) {
-  if (!bucket || !objectPath) return false;
+  if (
+    typeof bucket !== "string" ||
+    !bucket.trim() ||
+    typeof objectPath !== "string" ||
+    !objectPath.trim()
+  ) {
+    return false;
+  }
 
   const { baseUrl, serviceRoleKey } = getSupabaseStorageConfig();
-  const encodedBucket = encodeURIComponent(bucket);
-  const encodedPath = encodeObjectPath(objectPath);
+  const encodedBucket = encodeURIComponent(bucket.trim());
+  const { encodedPath } = normalizeObjectPath(objectPath);
 
   const deleteUrl = `${baseUrl}/storage/v1/object/${encodedBucket}/${encodedPath}`;
 
@@ -84,12 +137,11 @@ export async function deleteFromSupabaseStorage({ bucket, objectPath }) {
     },
   });
 
-  if (response.status === 404) {
-    return true;
-  }
-
   if (!response.ok) {
     const errorText = await response.text().catch(() => "");
+    if (isObjectNotFoundResponse(response.status, errorText)) {
+      return true;
+    }
     throw new Error(
       `Supabase Storage delete gagal (${response.status}): ${errorText}`,
     );
@@ -103,7 +155,12 @@ export async function deleteFromSupabaseStorage({ bucket, objectPath }) {
  * Mengembalikan null jika URL berasal dari sumber eksternal (mis. foto Google OAuth).
  */
 export function extractSupabaseObjectPath(publicUrl, bucket) {
-  if (typeof publicUrl !== "string" || !publicUrl.trim() || !bucket) {
+  if (
+    typeof publicUrl !== "string" ||
+    !publicUrl.trim() ||
+    typeof bucket !== "string" ||
+    !bucket.trim()
+  ) {
     return null;
   }
 
@@ -111,14 +168,14 @@ export function extractSupabaseObjectPath(publicUrl, bucket) {
   if (!rawBaseUrl) return null;
 
   try {
-    const parsedUrl = new URL(publicUrl);
-    const parsedBase = new URL(rawBaseUrl);
+    const parsedUrl = new URL(publicUrl.trim());
+    const parsedBase = new URL(rawBaseUrl.trim());
 
     if (parsedUrl.origin !== parsedBase.origin) {
       return null;
     }
 
-    const prefix = `/storage/v1/object/public/${encodeURIComponent(bucket)}/`;
+    const prefix = `/storage/v1/object/public/${encodeURIComponent(bucket.trim())}/`;
     if (!parsedUrl.pathname.startsWith(prefix)) {
       return null;
     }
@@ -126,10 +183,20 @@ export function extractSupabaseObjectPath(publicUrl, bucket) {
     const rawPath = parsedUrl.pathname.slice(prefix.length);
     if (!rawPath) return null;
 
-    return rawPath
+    const decodedSegments = rawPath
       .split("/")
-      .map((segment) => decodeURIComponent(segment))
-      .join("/");
+      .map((segment) => decodeURIComponent(segment));
+
+    if (
+      decodedSegments.some(
+        (s) =>
+          !s || s === "." || s === ".." || s.includes("/") || s.includes("\\"),
+      )
+    ) {
+      return null;
+    }
+
+    return decodedSegments.join("/");
   } catch {
     return null;
   }

@@ -45,7 +45,11 @@ function matchesImageSignature(bytes, mimeType) {
       bytes[0] === 0x89 &&
       bytes[1] === 0x50 &&
       bytes[2] === 0x4e &&
-      bytes[3] === 0x47
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a
     );
   }
 
@@ -81,8 +85,33 @@ export async function POST(request) {
       );
     }
 
-    const file = formData.get("file");
-    if (!file || typeof file.arrayBuffer !== "function") {
+    const files = formData.getAll("file");
+    if (files.length === 0) {
+      return NextResponse.json(
+        {
+          error: "Pilih foto profil terlebih dahulu sebelum mengunggah.",
+          details: { file: "File foto wajib dipilih." },
+        },
+        { status: 400 },
+      );
+    }
+
+    if (files.length > 1) {
+      return NextResponse.json(
+        {
+          error: "Unggah satu foto profil dalam satu waktu.",
+          details: { file: "Hanya 1 file foto yang diizinkan." },
+        },
+        { status: 400 },
+      );
+    }
+
+    const file = files[0];
+    if (
+      !file ||
+      typeof file === "string" ||
+      typeof file.arrayBuffer !== "function"
+    ) {
       return NextResponse.json(
         {
           error: "Pilih foto profil terlebih dahulu sebelum mengunggah.",
@@ -140,12 +169,13 @@ export async function POST(request) {
 
     const objectPath = `${session.user.id}/${Date.now()}-${randomUUID()}.${extension}`;
 
-    const { publicUrl } = await uploadToSupabaseStorage({
-      bucket: AVATAR_BUCKET,
-      objectPath,
-      buffer: Buffer.from(bytes),
-      contentType: file.type,
-    });
+    const { publicUrl, objectPath: uploadedPath } =
+      await uploadToSupabaseStorage({
+        bucket: AVATAR_BUCKET,
+        objectPath,
+        buffer: Buffer.from(bytes),
+        contentType: file.type,
+      });
 
     let updatedUser;
     try {
@@ -159,10 +189,13 @@ export async function POST(request) {
       try {
         await deleteFromSupabaseStorage({
           bucket: AVATAR_BUCKET,
-          objectPath,
+          objectPath: uploadedPath,
         });
       } catch (cleanupErr) {
-        console.warn("[POST /api/profil/foto] Gagal cleanup file baru:", cleanupErr);
+        console.warn(
+          "[POST /api/profil/foto] Gagal cleanup file baru:",
+          cleanupErr,
+        );
       }
       throw dbErr;
     }
@@ -172,7 +205,7 @@ export async function POST(request) {
       existingUser.image,
       AVATAR_BUCKET,
     );
-    if (oldObjectPath && oldObjectPath !== objectPath) {
+    if (oldObjectPath && oldObjectPath !== uploadedPath) {
       try {
         await deleteFromSupabaseStorage({
           bucket: AVATAR_BUCKET,

@@ -61,27 +61,7 @@ Jangan memakai `@latest` tanpa versi agar tidak otomatis terpasang Prisma 8 RC y
 
 ### D. File Singleton `src/lib/prisma.js`
 
-    import { PrismaClient } from "@/generated/prisma/client";
-    import { PrismaPg } from "@prisma/adapter-pg";
-    import { Pool } from "pg";
-
-    const globalForPrisma = globalThis;
-
-    function createPrismaClient() {
-      const connectionString = process.env.DATABASE_URL;
-      if (!connectionString) {
-        throw new Error("DATABASE_URL belum diatur di environment variable.");
-      }
-      const pool = new Pool({ connectionString });
-      const adapter = new PrismaPg(pool);
-      return new PrismaClient({ adapter });
-    }
-
-    export const prisma = globalForPrisma.prisma || createPrismaClient();
-
-    if (process.env.NODE_ENV !== "production") {
-      globalForPrisma.prisma = prisma;
-    }
+Kode di repository adalah acuan. Ringkasnya: satu `pg.Pool` + `PrismaPg`, `max` 1 di production dan 3 di development, `keepAlive` aktif, listener error pool, dan instance di-cache di `globalThis` selain production.
 
 ---
 
@@ -348,7 +328,8 @@ Jangan memakai `@latest` tanpa versi agar tidak otomatis terpasang Prisma 8 RC y
 2. **Proteksi Hapus Kategori (`DELETE /api/kategori/[id]`):**
    - Karena relasi `Produk -> Kategori` memakai `onDelete: Restrict`, backend wajib menghitung produk terkait terlebih dahulu dan membalas `400 Bad Request` dengan pesan jelas (_"Kategori tidak dapat dihapus karena masih memiliki produk"_).
 3. **Upload & Auto-Delete Foto Utama + Galeri (Supabase Storage):**
-   - File diunggah melalui `POST /api/upload` (khusus `ADMIN`, hanya `image/jpeg`, `image/png`, `image/webp`, maksimal **2 MB**) ke bucket publik `produk`.
+   - File diunggah melalui `POST /api/upload` (khusus `ADMIN`, hanya `image/jpeg`, `image/png`, `image/webp`, maksimal **2 MB**) ke bucket publik `produk`. `gambarPath`/`galeriPath` menyimpan path objek **tanpa** nama bucket.
+   - Foto profil: `POST`/`DELETE /api/profil/foto`, bucket publik `avatar`, path `{userId}/...`, disimpan di `user.image`. Hapus file lama hanya jika path diawali `userId` pemilik.
    - Server wajib memvalidasi `galeriUrl.length === galeriPath.length` saat `POST`/`PATCH /api/produk`.
    - Saat `PATCH /api/produk/[id]` mengganti foto utama atau membuang item foto galeri, backend wajib menghapus objek fisik lama (`gambarPath` lama dan selisih `galeriPath` yang dihapus) di Supabase Storage.
    - Saat `DELETE /api/produk/[id]` menghapus produk, backend wajib menghapus `gambarPath` dan seluruh `galeriPath` di Supabase Storage (melewati string kosong atau path non-Supabase dari data seed) agar tidak meninggalkan _orphan file_.
@@ -357,15 +338,18 @@ Jangan memakai `@latest` tanpa versi agar tidak otomatis terpasang Prisma 8 RC y
    - Saat `POST /api/pesanan`, seluruh pengurangan stok dilakukan dalam satu `prisma.$transaction` memakai kondisi `stok: { gte: item.jumlah }` dan menandai `stokDikurangi = true`. Jika satu item saja stoknya kurang, seluruh transaksi di-rollback dan balas `400`.
 5. **Webhook Midtrans Idempotent & Restock:**
    - Verifikasi `SHA512(order_id + status_code + gross_amount + MIDTRANS_SERVER_KEY)`.
-   - Jika pesanan sudah berstatus `LUNAS`, langsung balas `200` tanpa mengubah data lagi.
-   - Jika status Midtrans `settlement`/`capture`, set `status = LUNAS` dan `paidAt = new Date()`.
+   - Hanya pesanan berstatus `MENUNGGU_PEMBAYARAN` yang boleh berubah. Selain itu balas `200` tanpa mengubah data. Gunakan `updateMany` dengan kondisi status di dalam `$transaction` agar aman dari notifikasi ganda.
+   - Jika status Midtrans `settlement`, atau `capture` dengan `fraud_status = accept`, set `status = LUNAS` dan `paidAt = new Date()`.
    - Jika status Midtrans `expire`/`cancel`/`deny` dan `stokDikurangi === true`, kembalikan stok seluruh `detailPesanan` ke `Produk.stok` dan ubah `stokDikurangi = false` dalam satu `$transaction`.
 6. **Transisi Status Pesanan:**
-   - `MENUNGGU_PEMBAYARAN -> LUNAS` / `KADALUARSA` hanya lewat webhook Midtrans (**dilarang diubah manual oleh admin**).
+   - `MENUNGGU_PEMBAYARAN -> LUNAS` / `KADALUARSA` hanya berdasarkan status Midtrans (webhook atau pengecekan server) (**dilarang diubah manual oleh admin**).
    - `MENUNGGU_PEMBAYARAN -> DIBATALKAN` oleh webhook Midtrans (`cancel`/`deny`) **atau** oleh `ADMIN` melalui `PATCH /api/pesanan/[id]` disertai **restock atomik** (`$transaction`) bila `stokDikurangi === true`, lalu set `stokDikurangi = false`. Admin dilarang membatalkan pesanan yang sudah `LUNAS`.
    - `LUNAS -> DIKEMAS` oleh `ADMIN`.
    - `DIKEMAS -> DIKIRIM` oleh `ADMIN` (wajib mengisi `kurir` dan `nomorResi`, serta set `shippedAt = new Date()`).
    - `DIKIRIM -> SELESAI` oleh `USER` pemilik pesanan atau `ADMIN` (set `completedAt = new Date()`).
+   - Batas bayar 24 jam (`expiry` Snap). Pesanan yang lewat batas dicek server saat `GET`/`POST /api/pesanan`: `settlement` -> `LUNAS`; `expire` atau tidak ditemukan -> `KADALUARSA` + restock.
+   - Admin membatalkan: expire dulu di Midtrans; jika sudah `settlement`, tolak `400`. Pembayaran yang masuk setelah batal/kedaluwarsa dicatat di log dan dikembalikan manual.
+   - Di dalam `prisma.$transaction` gunakan hanya `tx`, bukan `prisma`, karena pool production `max: 1`.
 7. **Aturan Query Katalog Publik, KPI Dashboard & Checklist Onboarding:**
    - `GET /api/produk` (default publik) dan `GET /api/produk/suggestions` wajib memfilter `isAktif: true`. Parameter `?semua=true` hanya berlaku jika sesi server terverifikasi sebagai `ADMIN`.
    - Query agregasi `GET /api/dashboard/ringkasan` memakai:

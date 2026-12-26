@@ -1,92 +1,97 @@
 # Ei's Simple Art
 
-Platform e-commerce full-stack untuk **Ei's Simple Art** — usaha rumahan kerajinan tangan (_handmade craft_) di Ciawigebang, Kabupaten Kuningan, Jawa Barat. Aplikasi ini dibangun untuk menggantikan proses katalog dan pemesanan manual lewat chat menjadi platform web terstruktur bagi produk rajut jadi, alat & bahan merajut, serta informasi jasa jahit & permak lokal.
+Platform e-commerce full-stack untuk **Ei's Simple Art** — usaha rumahan kerajinan tangan (_handmade craft_) di Ciawigebang, Kabupaten Kuningan, Jawa Barat. Aplikasi ini menggantikan proses katalog dan pemesanan manual lewat chat menjadi platform terstruktur untuk produk rajut jadi (boneka amigurumi, tas, dompet, aksesoris), alat & bahan merajut, serta halaman informasi jasa jahit & permak lokal.
 
 - **Tim:** Korban Titik Koma
 - **Repository:** `pw2026-eis-simple-art`
-- **Live:** _https://pw2026-eis-simple-art.vercel.app_
-- **Mentor:** _(Menyusul)_
+- **Live URL:** https://pw2026-eis-simple-art.vercel.app/
+- **Mentor:** Kang Biagi
 
 ---
 
 ## Anggota & Pembagian Fitur
 
-Setiap anggota bertanggung jawab atas fitur masing-masing secara utuh (UI/Frontend → Server/API → Database).
+Setiap anggota memegang fitur secara utuh dari UI/Frontend → Server/API → Database pada branch masing-masing.
 
-| Nama                                 | NPM         | Peran                | Fitur yang Dipegang                                                                                                                                                  |
-| :----------------------------------- | :---------- | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Reiza Mohamad Aliditia**           | `243040024` | Ketua (Project Lead) | Pondasi Next.js 16 + Prisma 7 + Supabase + Vercel, tema WCAG 2.2 AA, Autentikasi Better Auth (`/masuk`, Google OAuth), `/profil`, & fitur AI Gemini Deskripsi Produk |
-| **Teguh Albab Darun**                | `243040003` | Anggota 1            | Dashboard Admin (`/dashboard`, 4 KPI, Checklist Onboarding), CRUD Produk & Stok (+ Upload Supabase Storage), CRUD Kategori, & Manajemen Pesanan Admin                |
-| **Muhammad Andriansyah**             | `233040010` | Anggota 2            | Storefront Publik (`/`, `/katalog` + live search & filter, `/produk/[slug]`, `/tentang`, `not-found.js`) & modul API Wilayah Indonesia (`src/lib/wilayah.js`)        |
-| **Dion Marshall Avalon Adhiseputro** | `243040030` | Anggota 3            | Alur Transaksi User (`/keranjang`, `/checkout`, `/pesanan`), integrasi Midtrans Sandbox + Webhook, Notifikasi Email Resend, & koleksi uji Postman (`docs/`)          |
+| Nama                                 | NPM         | Branch      | Peran                | Fitur yang Dipegang                                                                                                                                                                                                                                                                                                                   |
+| :----------------------------------- | :---------- | :---------- | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Reiza Mohamad Aliditia**           | `243040024` | `reiza-dev` | Ketua (Project Lead) | Pondasi Next.js 16 + Prisma 7 + Supabase + Vercel, tema WCAG 2.2 AA (`globals.css`, `layout.js`, `shadcn/ui`), Autentikasi Better Auth (`/masuk`, Google OAuth), `/profil` (`/api/profil`, `/api/profil/foto`), & AI Gemini Deskripsi Produk (`POST /api/ai/deskripsi`)                                                               |
+| **Teguh Albab Darun**                | `243040003` | `teguh-dev` | Anggota 1            | Dashboard Admin (`/dashboard`, Checklist Onboarding 6 Langkah, 4 KPI via `/api/dashboard/ringkasan`), CRUD Produk & Stok (`/dashboard/produk`, `/api/produk`, `/api/upload` Supabase Storage + auto-delete), CRUD Kategori (`/dashboard/kategori`, `/api/kategori`), & Manajemen Pesanan (`/dashboard/pesanan`)                       |
+| **Muhammad Andriansyah**             | `233040010` | `andre-dev` | Anggota 2            | Storefront Publik: Beranda (`/`), Katalog (`/katalog` + live search `/api/produk/suggestions`, Filter Bottom Sheet), Detail Produk (`/produk/[slug]`), Halaman Tentang & Jasa Jahit/Permak (`/tentang`), `not-found.js`, serta modul server `src/lib/wilayah.js` (API Wilayah Indonesia)                                              |
+| **Dion Marshall Avalon Adhiseputro** | `243040030` | `dion-dev`  | Anggota 3            | Alur Transaksi User: `/keranjang` (`/api/keranjang`, `/api/keranjang/[id]`), `/checkout` (`/api/ongkir`, `/api/pesanan` atomic `$transaction`, Midtrans Snap), `/pesanan` (Visual Progress Stepper 4 Tahap, `/api/pesanan/[id]`, webhook `/api/webhooks/midtrans`), Email Resend, bukti persetujuan UMKM, & koleksi Postman (`docs/`) |
 
 ---
 
 ## Akun Demo
 
-_(Akan aktif setelah fase migrasi database & `prisma/seed.js` dijalankan.)_
+_(Khusus keperluan demo & pengujian lokal/Vercel, bukan password pribadi.)_
 
-- **Admin:** `admin@eissimpleart.demo` / `AdminDemo123!`
-- **User:** `user@eissimpleart.demo` / `UserDemo123!`
+| Role      | Email                     | Password        | Akses                                      |
+| :-------- | :------------------------ | :-------------- | :----------------------------------------- |
+| **Admin** | `admin@eissimpleart.demo` | `AdminDemo123!` | Akses penuh `/dashboard/*`                 |
+| **User**  | `user@eissimpleart.demo`  | `UserDemo123!`  | Uji keranjang, checkout, profil, & pesanan |
 
-_(Khusus keperluan demo, bukan password pribadi.)_
+> **Catatan:** Untuk menguji **Google OAuth** dan penerimaan **email notifikasi Resend** sungguhan, gunakan akun email aktif saat demo.
 
 ---
 
-## ERD
+## ERD (Entity Relationship Diagram)
 
-_(Gambar ERD `docs/erd.png` akan ditambahkan setelah skema Prisma dan migrasi awal selesai dibuat. Rancangan 10 tabel sementara dapat dilihat di [`docs/DATABASE.md`](docs/DATABASE.md).)_
+![ERD Ei's Simple Art](docs/erd.png)
+
+Skema database terdiri dari **10 tabel** (4 tabel bawaan Better Auth + 6 model bisnis: `Kategori`, `Produk`, `KeranjangItem`, `TarifOngkir`, `Pesanan`, `DetailPesanan`) dengan 2 relasi _many-to-many_ eksplisit (`User <-> Produk` via `KeranjangItem` dan `Pesanan <-> Produk` via `DetailPesanan`). Detail lengkap ada di [`docs/DATABASE.md`](docs/DATABASE.md).
 
 ---
 
 ## Tech Stack & API Publik
 
 - **Framework:** Next.js 16 (App Router, JavaScript, `src/`, alias `@/*`)
-- **Styling & UI:** Tailwind CSS, `shadcn/ui` (tema kustom WCAG 2.2 AA), `lucide-react`, `Plus Jakarta Sans`
-- **Database & Storage:** PostgreSQL (Supabase), Prisma 7 (`@prisma/adapter-pg`), Supabase Storage
+- **Styling & UI:** Tailwind CSS, `shadcn/ui` (tema kustom WCAG 2.2 AA), `lucide-react`, font `Plus Jakarta Sans`
+- **Database & Storage:** PostgreSQL di Supabase, Prisma 7 (`@prisma/adapter-pg`), Supabase Storage (bucket `produk` & `avatar`)
 - **Autentikasi:** Better Auth (Email/Password + Google OAuth)
-- **API Publik:** [API Wilayah Indonesia](https://github.com/emsifa/api-wilayah-indonesia) (`emsifa/api-wilayah-indonesia`)
+- **API Publik:** [API Wilayah Indonesia](https://github.com/emsifa/api-wilayah-indonesia) (`emsifa/api-wilayah-indonesia`) untuk dropdown Provinsi & Kota di `/checkout` (di-fetch di Server Component lewat `src/lib/wilayah.js`)
+- **Layanan Pihak Ketiga Lainnya:** Midtrans Sandbox (Snap + Webhook), Resend (email notifikasi), Gemini API (`@google/genai`)
 - **Deployment:** Vercel
 
 ---
 
 ## Cara Menjalankan di Lokal
 
-```bash
-# 1. Clone repository & install dependensi
-git clone <url-repo-pw2026-eis-simple-art>
-cd pw2026-eis-simple-art
-npm install
+1. **Clone repository dan install dependensi**
 
-# 2. Salin environment variable (jangan pernah commit file .env)
-cp .env.example .env
+   ```bash
+   git clone https://github.com/rmaliditia/pw2026-eis-simple-art
+   cd pw2026-eis-simple-art
+   npm install
+   ```
 
-# 3. Jalankan server development
-npm run dev
-```
+2. **Siapkan environment variable**
+   Salin `.env.example` menjadi `.env`, lalu isi seluruh nilainya (jangan pernah men-commit file `.env`):
 
-_(Instruksi migrasi & seed Prisma akan ditambahkan setelah inisialisasi proyek Next.js dan Prisma selesai di Fase 0.)_
+   ```bash
+   cp .env.example .env
+   ```
+
+3. **Jalankan migrasi, generate Prisma Client, dan seed database**
+
+   ```bash
+   npx prisma migrate dev
+   npx prisma generate
+   npx prisma db seed
+   ```
+
+4. **Jalankan server development**
+   ```bash
+   npm run dev
+   ```
+   Buka `http://localhost:3000` di browser.
 
 ---
 
 ## AI Log
 
-Catatan penggunaan AI **Zona Kuning** oleh tim selama pengembangan.
+Catatan penggunaan AI **Zona Kuning** oleh tim selama pengembangan (sesuai _Spesifikasi Tugas Besar Praktikum Web 2026/2027_).
 
-| Tanggal    | Anggota               | Tool   | Untuk apa                                                                                                                                                                                         | File / fitur                                                                                                                                                                                                                                                                              |
-| :--------- | :-------------------- | :----- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-21 | Tim Korban Titik Koma | Gemini | Penyusunan & sinkronisasi dokumen spesifikasi proyek                                                                                                                                              | `docs/PRD.md`, `docs/DATABASE.md`, `docs/DESIGN.md`, `docs/RULES.md`, `README.md`                                                                                                                                                                                                         |
-| 2026-12-22 | Reiza                 | Gemini | Tambah helper `isAdmin`, `verifyOwnership`, sanitasi `returnTo`, cek `expiresAt`, dan opsi `returnTo` di `requirePageAdmin`                                                                       | `src/lib/session.js`                                                                                                                                                                                                                                                                      |
-| 2026-12-23 | Reiza                 | Gemini | Buat helper format Rupiah/tanggal (`Asia/Jakarta`) dan komponen badge 7 status pesanan sesuai WCAG 2.2 AA                                                                                         | `src/lib/format.js`, `src/components/shared/StatusBadge.jsx`                                                                                                                                                                                                                              |
-| 2026-12-23 | Teguh                 | Claude | Layout dashboard admin kode dibantu AI (sidebar, menu HP)                                                                                                                                         | `src/app/dashboard/layout.js`, `src/app/dashboard/page.js`, `src/components/dashboard/AdminSidebar.jsx`, `src/components/dashboard/AdminMobileNav.jsx`, `src/components/dashboard/AdminTopbar.jsx`, `src/app/dashboard/loading.js`, `src/app/dashboard/error.js`                          |
-| 2026-12-24 | Reiza                 | Gemini | Buat halaman login/daftar `/masuk` (Better Auth & Google OAuth), perbaiki `mapAuthError` (prioritas kode error, status HTTP, timeout), dan typo _focus ring_ tombol Google                        | `src/app/masuk/page.js`, `src/app/masuk/loading.js`, `src/app/masuk/error.js`, `src/components/auth/AuthCard.jsx`, `src/components/auth/AuthEmailForm.jsx`, `src/components/auth/GoogleAuthButton.jsx`, `src/components/auth/PasswordRuleHint.jsx`, `src/components/auth/auth-helpers.js` |
-| 2026-12-24 | Reiza                 | Gemini | Hardening pool koneksi Prisma (`max`, `idleTimeoutMillis`, `connectionTimeoutMillis`, `keepAlive`, `keepAliveInitialDelayMillis`, listener error, dan cache adapter)                              | `src/lib/prisma.js`                                                                                                                                                                                                                                                                       |
-| 2026-12-24 | Reiza                 | Gemini | Hardening pool koneksi Prisma (`max`, `idleTimeoutMillis`, `connectionTimeoutMillis`, `keepAlive`, `keepAliveInitialDelayMillis`, listener error, dan cache adapter)                              | `src/lib/prisma.js`                                                                                                                                                                                                                                                                       |
-| 2026-12-24 | Reiza                 | Gemini | Revisi layout dashboard admin (penyatuan header mobile, FAB `+` mobile, tombol hamburger tanpa border, placeholder `/dashboard`, migrasi `signOut` ke `auth-client` dan fallback `retry`/`reset`) | `src/app/dashboard/layout.js`, `src/app/dashboard/page.js`, `src/app/dashboard/error.js`, `src/components/dashboard/AdminMobileNav.jsx`, `src/components/dashboard/AdminSidebar.jsx`, `src/components/dashboard/AdminTopbar.jsx`                                                          |
-| 2026-12-25 | Reiza           | Gemini | Implementasi navigasi publik (`PublicNavbar`, `BottomNav`, `Footer`), pembungkus `StorefrontShell` dan pemasangannya di root layout, serta halaman 404 kustom | `src/components/storefront/PublicNavbar.jsx`, `src/components/storefront/BottomNav.jsx`, `src/components/storefront/Footer.jsx`, `src/components/storefront/StorefrontShell.jsx`, `src/app/layout.js`, `src/app/not-found.js` |
-| 2026-12-25 | Dion            | Gemini | Implementasi REST API Keranjang (`GET`/`POST` tambah & gabung item, validasi stok, aturan keras `bisaCustom`, serta `PATCH`/`DELETE` dengan `requireAuth` & `verifyOwnership`) | `src/app/api/keranjang/route.js`, `src/app/api/keranjang/[id]/route.js` |
-| 2026-12-25 | Dion            | Gemini | Implementasi halaman `/keranjang` (`loading.js`, `error.js`), komponen reusable `TransactionStepper`, `CartClient`, dan `CartItemCard` sesuai token WCAG 2.2 AA | `src/app/keranjang/page.js`, `src/app/keranjang/loading.js`, `src/app/keranjang/error.js`, `src/components/transaksi/TransactionStepper.jsx`, `src/components/keranjang/CartClient.jsx`, `src/components/keranjang/CartItemCard.jsx` |
-| 2026-12-25 | Dion            | Gemini | Implementasi REST API Cek Ongkir publik (`GET` berdasarkan `?kodeProvinsi=...` dengan validasi format dan fallback otomatis ke baris `"DEFAULT"`) | `src/app/api/ongkir/route.js` |
 | Tanggal    | Anggota               | Tool   | Untuk apa                                                                                                                                                                                                                                                                                                                            | File / fitur                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | :--------- | :-------------------- | :----- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-21 | Tim Korban Titik Koma | Gemini | Penyusunan & sinkronisasi dokumen spesifikasi proyek                                                                                                                                                                                                                                                                                 | `docs/PRD.md`, `docs/DATABASE.md`, `docs/DESIGN.md`, `docs/RULES.md`, `README.md`                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -95,29 +100,34 @@ Catatan penggunaan AI **Zona Kuning** oleh tim selama pengembangan.
 | 2026-12-23 | Teguh                 | Claude | Layout dashboard admin kode dibantu AI (sidebar, menu HP)                                                                                                                                                                                                                                                                            | `src/app/dashboard/layout.js`, `src/app/dashboard/page.js`, `src/components/dashboard/AdminSidebar.jsx`, `src/components/dashboard/AdminMobileNav.jsx`, `src/components/dashboard/AdminTopbar.jsx`, `src/app/dashboard/loading.js`, `src/app/dashboard/error.js`                                                                                                                                                                                                                       |
 | 2026-12-24 | Reiza                 | Gemini | Buat halaman login/daftar `/masuk` (Better Auth & Google OAuth), perbaiki `mapAuthError` (prioritas kode error, status HTTP, timeout), dan typo _focus ring_ tombol Google                                                                                                                                                           | `src/app/masuk/page.js`, `src/app/masuk/loading.js`, `src/app/masuk/error.js`, `src/components/auth/AuthCard.jsx`, `src/components/auth/AuthEmailForm.jsx`, `src/components/auth/GoogleAuthButton.jsx`, `src/components/auth/PasswordRuleHint.jsx`, `src/components/auth/auth-helpers.js`                                                                                                                                                                                              |
 | 2026-12-24 | Reiza                 | Gemini | Hardening pool koneksi Prisma (`max`, `idleTimeoutMillis`, `connectionTimeoutMillis`, `keepAlive`, `keepAliveInitialDelayMillis`, listener error, dan cache adapter)                                                                                                                                                                 | `src/lib/prisma.js`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| 2026-12-24 | Reiza                 | Gemini | Hardening pool koneksi Prisma (`max`, `idleTimeoutMillis`, `connectionTimeoutMillis`, `keepAlive`, `keepAliveInitialDelayMillis`, listener error, dan cache adapter)                                                                                                                                                                 | `src/lib/prisma.js`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 2026-12-24 | Reiza                 | Gemini | Revisi layout dashboard admin (penyatuan header mobile, FAB `+` mobile, tombol hamburger tanpa border, placeholder `/dashboard`, migrasi `signOut` ke `auth-client` dan fallback `retry`/`reset`)                                                                                                                                    | `src/app/dashboard/layout.js`, `src/app/dashboard/page.js`, `src/app/dashboard/error.js`, `src/components/dashboard/AdminMobileNav.jsx`, `src/components/dashboard/AdminSidebar.jsx`, `src/components/dashboard/AdminTopbar.jsx`                                                                                                                                                                                                                                                       |
 | 2026-12-25 | Reiza                 | Gemini | Implementasi navigasi publik (`PublicNavbar`, `BottomNav`, `Footer`), pembungkus `StorefrontShell` dan pemasangannya di root layout, serta halaman 404 kustom                                                                                                                                                                        | `src/components/storefront/PublicNavbar.jsx`, `src/components/storefront/BottomNav.jsx`, `src/components/storefront/Footer.jsx`, `src/components/storefront/StorefrontShell.jsx`, `src/app/layout.js`, `src/app/not-found.js`                                                                                                                                                                                                                                                          |
+| 2026-12-25 | Dion                  | Gemini | Implementasi REST API Keranjang (`GET`/`POST` tambah & gabung item, validasi stok, aturan keras `bisaCustom`, serta `PATCH`/`DELETE` dengan `requireAuth` & `verifyOwnership`)                                                                                                                                                       | `src/app/api/keranjang/route.js`, `src/app/api/keranjang/[id]/route.js`                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2026-12-25 | Dion                  | Gemini | Implementasi halaman `/keranjang` (`loading.js`, `error.js`), komponen reusable `TransactionStepper`, `CartClient`, dan `CartItemCard` sesuai token WCAG 2.2 AA                                                                                                                                                                      | `src/app/keranjang/page.js`, `src/app/keranjang/loading.js`, `src/app/keranjang/error.js`, `src/components/transaksi/TransactionStepper.jsx`, `src/components/keranjang/CartClient.jsx`, `src/components/keranjang/CartItemCard.jsx`                                                                                                                                                                                                                                                   |
+| 2026-12-25 | Dion                  | Gemini | Implementasi REST API Cek Ongkir publik (`GET` berdasarkan `?kodeProvinsi=...` dengan validasi format dan fallback otomatis ke baris `"DEFAULT"`)                                                                                                                                                                                    | `src/app/api/ongkir/route.js`                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 2026-12-25 | Reiza                 | Gemini | Implementasi halaman `/profil` responsif (4 bagian profil, modal edit desktop, sub-halaman `/profil/edit` mobile), helper Supabase Storage dan API upload/hapus foto `/api/profil/foto` (bucket `avatar`), komponen UI (`ConfirmDialog`, `ProfileAvatar`, `ProfileToast`, `EditProfilForm`), serta state `loading.js` dan `error.js` | `src/lib/supabase-storage.js`, `src/app/api/profil/foto/route.js`, `src/components/ui/ConfirmDialog.jsx`, `src/components/profil/ProfileAvatar.jsx`, `src/components/profil/ProfileToast.jsx`, `src/components/profil/EditProfilForm.jsx`, `src/components/profil/ProfilView.jsx`, `src/components/profil/EditProfilPageClient.jsx`, `src/app/profil/page.js`, `src/app/profil/edit/page.js`, `src/app/profil/loading.js`, `src/app/profil/error.js`, `src/app/profil/edit/loading.js` |
+| 2026-12-26 | Tim Korban Titik Koma | Claude | Sinkronisasi dokumen spesifikasi, README, dan `.env.example`                                                                                                                                                                                                                                                                         | `docs/*.md`, `README.md`, `.env.example`                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ---
 
-## Fitur Eksplorasi yang Direncanakan
+## Fitur Eksplorasi (Target 20 Poin)
 
-_(Lokasi kode akan dilengkapi setelah masing-masing fitur selesai diimplementasikan dan berjalan di URL live Vercel.)_
+_Baru diklaim final setelah berjalan di URL live. Saat ini proyek masih di Fase 1._
 
-- **Login Sosial Google** (Better Auth) — _Reiza_
-- **Fitur AI Gemini** (Generator Deskripsi Produk) — _Reiza_
-- **Upload Gambar** (Supabase Storage + auto-delete) — _Teguh_
-- **Klien Nyata UMKM** (Ei's Simple Art + bukti persetujuan) — _Andriansyah_
-- **Payment Gateway** (Midtrans Sandbox + Webhook) — _Dion_
-- **Notifikasi Email** (Resend) — _Dion_
+| No  | Fitur                                          | Poin | Pemilik | Lokasi Kode                                                                   | Status                                                 |
+| :-- | :--------------------------------------------- | :--: | :------ | :---------------------------------------------------------------------------- | :----------------------------------------------------- |
+| 1   | Login Sosial Google                            |  3   | Reiza   | `src/lib/auth.js`, `src/components/auth/GoogleAuthButton.jsx`                 | Kode ada, uji di live                                  |
+| 2   | Fitur AI Gemini                                |  4   | Reiza   | `src/app/api/ai/deskripsi/route.js`                                           | Belum                                                  |
+| 3   | Upload Gambar Supabase Storage (+ auto-delete) |  4   | Teguh   | `src/app/api/upload/route.js`, `src/app/api/produk/[id]/route.js`             | Belum (helper `src/lib/supabase-storage.js` sudah ada) |
+| 4   | Klien Nyata UMKM + bukti persetujuan           |  3   | Dion    | `docs/`                                                                       | Belum                                                  |
+| 5   | Payment Gateway Midtrans Sandbox               |  4   | Dion    | `src/app/api/pesanan/route.js`, `src/app/api/webhooks/midtrans/route.js`      | Belum                                                  |
+| 6   | Notifikasi Email Resend                        |  2   | Dion    | `src/app/api/webhooks/midtrans/route.js`, `src/app/api/pesanan/[id]/route.js` | Belum                                                  |
 
 ---
 
-## Dokumentasi Proyek
+## Dokumentasi Terkait
 
 - [`docs/PRD.md`](docs/PRD.md) — Kebutuhan produk, kontrak REST API, pembagian peran, & kriteria penerimaan.
-- [`docs/DATABASE.md`](docs/DATABASE.md) — Rancangan skema Prisma 7, aturan integritas data, & data seed.
-- [`docs/DESIGN.md`](docs/DESIGN.md) — Panduan desain visual, palet warna WCAG 2.2 AA, & standar UX.
-- [`docs/RULES.md`](docs/RULES.md) — Standar kode, alur kerja Git/PR, keamanan, & aturan penggunaan AI.
+- [`docs/DATABASE.md`](docs/DATABASE.md) — Skema Prisma 7, aturan integritas data, & data seed.
+- [`docs/DESIGN.md`](docs/DESIGN.md) — Panduan desain visual, palet warna WCAG 2.2 AA, & UX mobile-first.
+- [`docs/RULES.md`](docs/RULES.md) — Standar kode, alur Git/PR, keamanan, & aturan penggunaan AI.

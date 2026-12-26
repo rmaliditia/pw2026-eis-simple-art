@@ -258,11 +258,11 @@ Logo resmi **Ei's Simple Art** ditetapkan dalam bentuk **typographic wordmark mu
      - **Status Stok Jujur:**
        - `stok > 3`: `"Tersedia (X pcs)"` (`#4A6855`).
        - `stok 1–3`: `"Stok terbatas: tinggal X pcs"` (`#92400E` di `#FEF3C7` — WAJIB berasal dari stok database asli).
-       - `stok === 0` & `bisaCustom === true`: `"Stok ready habis — tersedia pesan custom / Pre-Order (estimasi X hari)"`.
+       - `stok === 0` & `bisaCustom === true`: `"Slot pengerjaan sedang penuh / stok habis"` + tombol `"Tanya Slot via WhatsApp"` (tanpa tombol beli).
        - `stok === 0` & `bisaCustom === false`: `"Stok sedang habis"` (`#B33535`).
   4. **Pemilih Varian Warna & Opsi Custom** _(lihat 4.5)_.
   5. **Blok Aksi Utama & Komunikasi Custom:**
-     - Desktop: Stepper jumlah (`−` `1` `+`, masing-masing `44×44 px`) + 1 tombol CTA utama **`"Tambah ke Keranjang"`** (atau **`"Pesan Pre-Order / Custom"`** jika PO).
+     - Desktop: Stepper jumlah (`−` `1` `+`, masing-masing `44×44 px`) + 1 tombol CTA utama **`"Tambah ke Keranjang"`** (atau **`"Pesan Pre-Order"`** jika `estimasiHariPo` terisi dan `stok > 0`; tombol beli nonaktif jika `stok === 0`).
      - Mobile: **Sticky Bottom Action Bar** (`fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E8E1D7] p-3`) berisi tombol CTA utama tinggi `48px`.
      - Khusus `bisaCustom === true`: tombol sekunder outline (`border-[#4A6855] text-[#4A6855]`) **`"Tanya / Diskusi Custom via WhatsApp"`** menuju `https://wa.me/6288270883456?text=...` dengan pesan otomatis berisi nama produk.
   6. **Spesifikasi Produk Handmade (Blok Terbuka / Accordion Rapi — Bukan Tab Horizontal):**
@@ -287,12 +287,14 @@ Logo resmi **Ei's Simple Art** ditetapkan dalam bentuk **typographic wordmark mu
     - **Aturan Keras:** Untuk produk _Alat & Bahan_ (`bisaCustom === false`), seluruh blok ini DILARANG dirender dan server WAJIB memaksa `catatanCustom = ""`.
 - **States:** Default (border `#8C8275`), Selected (border `2px solid #A84E32`, latar tint lembut, ikon centang), Disabled/Habis (coret + opacity `50%` + `aria-disabled="true"`), Error (jika warna wajib belum dipilih → border `#B33535` + pesan teks di bawah grup swatch).
 
+- **Varian Alat & Bahan:** `pilihanWarna` juga dipakai untuk ukuran (mis. hakpen `3.0 mm`). Untuk kategori ini beri label **"Varian"** dan tampilkan chip teks, bukan swatch warna.
+
 ### 4.6 Keranjang, Login Cepat & Checkout (`/keranjang`, `/masuk`, `/checkout`)
 
 - **Sumber:** Video 4 (Cake Equity real-time validation), Video 5 (Granola 2-screen login), Video 6 (Usability Geek breadcrumb & edit progres), Video 9 (hindari aturan password ekstrem).
 - **Tujuan:** Menyelesaikan transaksi secepat mungkin dengan transparansi total harga + ongkir dan tanpa kehilangan isian form.
 - **Anatomi:**
-- **Stepper 4 Langkah (`TransactionStepper`)** di bagian atas: `1. Keranjang` → `2. Pengiriman` → `3. Pembayaran` → `4. Selesai` (langkah sebelumnya dapat diklik untuk kembali tanpa menghapus isi keranjang; tata letak grid 4 kolom aman di `360px` tanpa _horizontal overflow_).
+  - **Stepper 4 Langkah (`TransactionStepper`)** di bagian atas: `1. Keranjang` → `2. Pengiriman` → `3. Pembayaran` → `4. Selesai` (langkah sebelumnya dapat diklik untuk kembali tanpa menghapus isi keranjang; tata letak grid 4 kolom aman di `360px` tanpa _horizontal overflow_).
   - **Login Cepat (`/masuk` — Better Auth):**
     - Browsing 100% bebas tanpa login (_Guest Browsing_). Saat pengguna belum login menekan _Tambah ke Keranjang_ atau _Checkout_, arahkan ke `/masuk?returnTo=<path>` lalu otomatis kembalikan ke halaman asal setelah berhasil login.
     - **Tombol Google OAuth:** WAJIB berlatar putih `#FFFFFF`, border `1px solid #8C8275`, teks `#2D2A26`, ikon Google resmi, tinggi `48px` (opsi tercepat 1-klik ala Granola).
@@ -301,10 +303,10 @@ Logo resmi **Ei's Simple Art** ditetapkan dalam bentuk **typographic wordmark mu
     - **Header Fokus:** Sticky header sederhana (`←` kembali + judul dinamis `"Keranjang Belanja (X Produk)"`), tanpa logo wordmark, search bar, navbar utama, bottom nav, maupun footer agar pembeli fokus menyelesaikan belanja.
     - **Bar Pilih Semua & Hapus Terpilih:** Checkbox `"Pilih Semua (X/Y)"` (mendukung status _indeterminate_) berdampingan dengan tombol `"Hapus Terpilih"` (dialog konfirmasi sebelum _bulk delete_ `DELETE /api/keranjang`).
     - **Kartu Item:** Bagian atas memuat checkbox pilih (`44×44 px`, border `#8C8275`), thumbnail `72–80 px`, judul & tombol hapus (`44×44 px`, dengan dialog konfirmasi) di kanan atas, harga satuan, badge warna & `PO X hari` serta status stok jujur, dan catatan custom (khusus `bisaCustom = true`). Baris bawah memuat **Subtotal item** di kiri berseberangan langsung dengan **stepper `−`/`+`** (`44×44 px`) di kanan agar rapi tanpa membungkus baris di mobile — _stepper cocok untuk mengubah jumlah yang sudah ada, Sumber: Video 7_.
-    - **Ringkasan Belanja & Aksi Checkout:** Menghitung subtotal serta memblokir checkout hanya berdasarkan **item terpilih**; memakai panel kanan _sticky_ di desktop (`lg:sticky lg:top-20 lg:self-start`) dan _Sticky Bottom Bar_ di mobile dengan tautan `/checkout?items=id1,id2`.
-    - **Keranjang (`/keranjang`):** Daftar item (thumbnail `72×72`, judul, chip warna & catatan custom, harga satuan, stepper `−`/`+` berukuran `44×44 px` — _stepper cocok untuk mengubah jumlah yang sudah ada, Sumber: Video 7_, tombol hapus dengan konfirmasi ringan) + _Sticky Bottom Bar_ mobile berisi subtotal & tombol `"Lanjut ke Checkout"`.
+    - **Ringkasan Belanja & Aksi Checkout:** Menghitung subtotal serta memblokir checkout hanya berdasarkan **item terpilih**; memakai panel kanan _sticky_ di desktop (`lg:sticky lg:top-20 lg:self-start`) dan _Sticky Bottom Bar_ di mobile dengan tautan `/checkout?items=id1,id2` dan tombol `"Lanjut ke Checkout"`.
   - **Checkout (`/checkout`):**
-  - Menerima daftar ID item terpilih dari `/keranjang` melalui query parameter `?items=id1,id2` agar item yang tidak dicentang tetap tersimpan di keranjang.
+    - **Header Fokus:** sama seperti `/keranjang` (tanpa navbar, bottom nav, dan footer).
+    - Menerima daftar ID item terpilih dari `/keranjang` melalui query parameter `?items=id1,id2` agar item yang tidak dicentang tetap tersimpan di keranjang.
     - Auto-fill nama & no HP dari `/profil` bila tersedia.
     - Dropdown **Provinsi** dimuat dari **API Wilayah Indonesia** di Server Component (`loading.js` & `error.js`), lalu dropdown **Kota/Kabupaten** dimuat dinamis di Client Component.
     - Ringkasan pembayaran menampilkan **Subtotal**, **Ongkos Kirim** (langsung terhitung transparan dari `TarifOngkir` + estimasi hari tiba saat Provinsi dipilih), dan **Total Bayar** (`Bold 700`).

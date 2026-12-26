@@ -23,6 +23,9 @@ export default function StorefrontChrome({
 }) {
   const pathname = usePathname() || "/";
 
+  const isCartPage =
+    pathname === "/keranjang" || pathname.startsWith("/keranjang/");
+
   if (isExcludedShellRoute(pathname)) {
     return <>{children}</>;
   }
@@ -58,7 +61,17 @@ export default function StorefrontChrome({
         {children}
       </main>
 
-      {footer}
+      {footer && (
+        <div
+          className={
+            isCartPage
+              ? "mb-[calc(8.5rem+env(safe-area-inset-bottom))] lg:mb-0"
+              : undefined
+          }
+        >
+          {footer}
+        </div>
+      )}
 
       {!hideBottomNav && (
         <BottomNav

@@ -4,7 +4,6 @@ import { requireAdmin } from "@/lib/session";
 import { uploadToSupabaseStorage } from "@/lib/supabase-storage";
 
 const BUCKET = "produk";
-const FOLDER = "produk";
 const MAX_SIZE = 2 * 1024 * 1024; // 2 MB
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const EXTENSIONS = {
@@ -103,8 +102,8 @@ export async function POST(request) {
       });
     }
 
-    // Nama asli file sengaja tidak dipakai
-    const objectPath = `${FOLDER}/${Date.now()}-${randomUUID()}.${EXTENSIONS[contentType]}`;
+    // Nama asli file sengaja tidak dipakai & tanpa prefix nama bucket
+    const objectPath = `${Date.now()}-${randomUUID()}.${EXTENSIONS[contentType]}`;
 
     const { publicUrl: gambarUrl, objectPath: gambarPath } =
       await uploadToSupabaseStorage({
@@ -126,4 +125,3 @@ export async function POST(request) {
     return errorResponse(SERVER_ERROR_MESSAGE, 500);
   }
 }
-

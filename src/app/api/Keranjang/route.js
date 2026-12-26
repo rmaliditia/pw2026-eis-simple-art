@@ -2,9 +2,26 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/session";
 
-const produkInclude = {
+const cartItemSelect = {
+  id: true,
+  userId: true,
+  produkId: true,
+  jumlah: true,
+  pilihanWarna: true,
+  catatanCustom: true,
+  createdAt: true,
+  updatedAt: true,
   produk: {
-    include: {
+    select: {
+      id: true,
+      nama: true,
+      slug: true,
+      harga: true,
+      stok: true,
+      gambarUrl: true,
+      bisaCustom: true,
+      estimasiHariPo: true,
+      isAktif: true,
       kategori: {
         select: {
           id: true,
@@ -23,11 +40,17 @@ export async function GET(request) {
 
     const items = await prisma.keranjangItem.findMany({
       where: { userId: session.user.id },
-      include: produkInclude,
+      select: cartItemSelect,
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({ data: items }, { status: 200 });
+    return NextResponse.json(
+      {
+        data: items,
+        message: "Isi keranjang berhasil dimuat",
+      },
+      { status: 200 },
+    );
   } catch (error) {
     console.error("GET /api/keranjang error:", error);
     return NextResponse.json(
@@ -105,14 +128,12 @@ export async function POST(request) {
 
     const produk = await prisma.produk.findUnique({
       where: { id: normalizedProdukId },
-      include: {
-        kategori: {
-          select: {
-            id: true,
-            nama: true,
-            slug: true,
-          },
-        },
+      select: {
+        id: true,
+        stok: true,
+        isAktif: true,
+        bisaCustom: true,
+        pilihanWarna: true,
       },
     });
 
@@ -130,7 +151,13 @@ export async function POST(request) {
       );
     }
 
-    if (Array.isArray(produk.pilihanWarna) && produk.pilihanWarna.length > 0) {
+    const availableColors = Array.isArray(produk.pilihanWarna)
+      ? produk.pilihanWarna
+      : [];
+
+    // Paksa pilihanWarna = "" jika produk tidak memiliki varian warna
+    let finalWarna = "";
+    if (availableColors.length > 0) {
       if (!normalizedWarna) {
         return NextResponse.json(
           {
@@ -141,7 +168,7 @@ export async function POST(request) {
         );
       }
 
-      if (!produk.pilihanWarna.includes(normalizedWarna)) {
+      if (!availableColors.includes(normalizedWarna)) {
         return NextResponse.json(
           {
             error: "Pilihan warna tidak tersedia untuk produk ini.",
@@ -150,6 +177,8 @@ export async function POST(request) {
           { status: 400 },
         );
       }
+
+      finalWarna = normalizedWarna;
     }
 
     // Aturan keras: paksa catatanCustom = "" jika produk.bisaCustom === false (termasuk Alat & Bahan)
@@ -165,19 +194,6 @@ export async function POST(request) {
       );
     }
 
-    const existingItem = await prisma.keranjangItem.findUnique({
-      where: {
-        userId_produkId_pilihanWarna_catatanCustom: {
-          userId: session.user.id,
-          produkId: produk.id,
-          pilihanWarna: normalizedWarna,
-          catatanCustom: finalCatatanCustom,
-        },
-      },
-    });
-
-    const jumlahTotal = existingItem ? existingItem.jumlah + jumlah : jumlah;
-
     if (produk.stok <= 0) {
       return NextResponse.json(
         {
@@ -188,11 +204,51 @@ export async function POST(request) {
       );
     }
 
-    if (jumlahTotal > produk.stok) {
+    // Ambil seluruh item keranjang user untuk produk ini agar stok lintas varian ikut terhitung
+    const userProdukItems = await prisma.keranjangItem.findMany({
+      where: {
+        userId: session.user.id,
+        produkId: produk.id,
+      },
+      select: {
+        id: true,
+        jumlah: true,
+        pilihanWarna: true,
+        catatanCustom: true,
+      },
+    });
+
+    const existingItem = userProdukItems.find(
+      (item) =>
+        item.pilihanWarna === finalWarna &&
+        item.catatanCustom === finalCatatanCustom,
+    );
+
+    const totalExistingProdukQty = userProdukItems.reduce(
+      (sum, item) => sum + item.jumlah,
+      0,
+    );
+    const totalAfterAdd = totalExistingProdukQty + jumlah;
+
+    if (totalAfterAdd > produk.stok) {
+      const sisaBisaDitambah = Math.max(
+        0,
+        produk.stok - totalExistingProdukQty,
+      );
+      const errorMsg =
+        totalExistingProdukQty > 0
+          ? `Total produk ini di keranjang melebihi stok tersedia (sisa stok ${produk.stok} pcs, sudah ada ${totalExistingProdukQty} pcs di keranjang).`
+          : `Jumlah melebihi stok tersedia (sisa ${produk.stok} pcs).`;
+
       return NextResponse.json(
         {
-          error: `Jumlah melebihi stok tersedia (sisa ${produk.stok} pcs).`,
-          details: { jumlah: `Stok tersedia ${produk.stok} pcs` },
+          error: errorMsg,
+          details: {
+            jumlah:
+              sisaBisaDitambah > 0
+                ? `Maksimal dapat menambah ${sisaBisaDitambah} pcs lagi`
+                : `Stok tersedia ${produk.stok} pcs`,
+          },
         },
         { status: 400 },
       );
@@ -201,8 +257,8 @@ export async function POST(request) {
     if (existingItem) {
       const updatedItem = await prisma.keranjangItem.update({
         where: { id: existingItem.id },
-        data: { jumlah: jumlahTotal },
-        include: produkInclude,
+        data: { jumlah: existingItem.jumlah + jumlah },
+        select: cartItemSelect,
       });
 
       return NextResponse.json(
@@ -219,10 +275,10 @@ export async function POST(request) {
         userId: session.user.id,
         produkId: produk.id,
         jumlah,
-        pilihanWarna: normalizedWarna,
+        pilihanWarna: finalWarna,
         catatanCustom: finalCatatanCustom,
       },
-      include: produkInclude,
+      select: cartItemSelect,
     });
 
     return NextResponse.json(
@@ -233,9 +289,112 @@ export async function POST(request) {
       { status: 201 },
     );
   } catch (error) {
+    if (error?.code === "P2002") {
+      return NextResponse.json(
+        {
+          error: "Permintaan sedang diproses. Silakan coba beberapa saat lagi.",
+        },
+        { status: 409 },
+      );
+    }
+
     console.error("POST /api/keranjang error:", error);
     return NextResponse.json(
       { error: "Gagal menambahkan produk ke keranjang." },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    const { session, error } = await requireAuth(request);
+    if (error) return error;
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Format data permintaan tidak valid." },
+        { status: 400 },
+      );
+    }
+
+    const { ids } = body || {};
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return NextResponse.json(
+        {
+          error: "Pilih minimal 1 item untuk dihapus.",
+          details: { ids: "Daftar ID item tidak boleh kosong" },
+        },
+        { status: 400 },
+      );
+    }
+
+    const normalizedIds = Array.from(
+      new Set(
+        ids
+          .filter((itemId) => typeof itemId === "string")
+          .map((itemId) => itemId.trim())
+          .filter(Boolean),
+      ),
+    );
+
+    if (normalizedIds.length === 0 || normalizedIds.length > 100) {
+      return NextResponse.json(
+        {
+          error: "Daftar ID item tidak valid.",
+          details: { ids: "Maksimal 100 item valid dalam satu permintaan" },
+        },
+        { status: 400 },
+      );
+    }
+
+    const existingItems = await prisma.keranjangItem.findMany({
+      where: { id: { in: normalizedIds } },
+      select: { id: true, userId: true },
+    });
+
+    if (existingItems.length === 0) {
+      return NextResponse.json(
+        { error: "Item keranjang tidak ditemukan." },
+        { status: 404 },
+      );
+    }
+
+    const hasForeignItem = existingItems.some(
+      (item) => item.userId !== session.user.id,
+    );
+    if (hasForeignItem) {
+      return NextResponse.json(
+        { error: "Akses ditolak. Terdapat item keranjang yang bukan milikmu." },
+        { status: 403 },
+      );
+    }
+
+    const ownedIds = existingItems.map((item) => item.id);
+    const result = await prisma.keranjangItem.deleteMany({
+      where: {
+        id: { in: ownedIds },
+        userId: session.user.id,
+      },
+    });
+
+    return NextResponse.json(
+      {
+        data: {
+          deletedCount: result.count,
+          deletedIds: ownedIds,
+        },
+        message: `${result.count} produk berhasil dihapus dari keranjang`,
+      },
+      { status: 200 },
+    );
+  } catch (error) {
+    console.error("DELETE /api/keranjang error:", error);
+    return NextResponse.json(
+      { error: "Gagal menghapus item terpilih dari keranjang." },
       { status: 500 },
     );
   }

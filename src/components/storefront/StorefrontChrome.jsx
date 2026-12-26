@@ -6,6 +6,9 @@ import BottomNav, { shouldHideBottomNav } from "./BottomNav";
 
 const EXCLUDED_SHELL_PREFIXES = ["/dashboard", "/masuk"];
 
+// Halaman transaksi memakai header fokus sendiri: tanpa navbar dan footer
+const FOCUS_PREFIXES = ["/keranjang", "/checkout"];
+
 function isExcludedShellRoute(pathname = "/") {
   return EXCLUDED_SHELL_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -25,6 +28,9 @@ export default function StorefrontChrome({
 
   const isCartPage =
     pathname === "/keranjang" || pathname.startsWith("/keranjang/");
+  const isFocusPage = FOCUS_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 
   if (isExcludedShellRoute(pathname)) {
     return <>{children}</>;
@@ -57,21 +63,18 @@ export default function StorefrontChrome({
         showMobileCart={showMobileCart}
       />
 
-      <main id="main-content" className="flex-1">
+      <main
+        id="main-content"
+        className={
+          isCartPage
+            ? "flex-1 pb-[calc(8.5rem+env(safe-area-inset-bottom))] lg:pb-0"
+            : "flex-1"
+        }
+      >
         {children}
       </main>
 
-      {footer && (
-        <div
-          className={
-            isCartPage
-              ? "mb-[calc(8.5rem+env(safe-area-inset-bottom))] lg:mb-0"
-              : undefined
-          }
-        >
-          {footer}
-        </div>
-      )}
+      {!isFocusPage && footer}
 
       {!hideBottomNav && (
         <BottomNav

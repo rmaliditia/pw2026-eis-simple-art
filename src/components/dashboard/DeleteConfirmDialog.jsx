@@ -17,7 +17,7 @@ import { CONTROL, kirimKategori } from "./categoryUtils";
 export default function DeleteConfirmDialog({ open, kategori, onClose, onDeleted }) {
   const [error, setError] = useState("");
   const [menghapus, setMenghapus] = useState(false);
-  const jumlah = kategori?._count.produk ?? 0;
+  const jumlah = kategori?._count?.produk ?? 0;
   const dipakai = jumlah > 0;
 
   async function hapus() {

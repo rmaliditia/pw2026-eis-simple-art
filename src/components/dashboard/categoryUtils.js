@@ -9,6 +9,8 @@ export const SLUG_TERKUNCI = "alat-dan-bahan";
 
 export function buatSlug(nama) {
   return nama
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/&/g, " dan ")
     .replace(/[^a-z0-9]+/g, "-")

@@ -292,13 +292,19 @@ Logo resmi **Ei's Simple Art** ditetapkan dalam bentuk **typographic wordmark mu
 - **Sumber:** Video 4 (Cake Equity real-time validation), Video 5 (Granola 2-screen login), Video 6 (Usability Geek breadcrumb & edit progres), Video 9 (hindari aturan password ekstrem).
 - **Tujuan:** Menyelesaikan transaksi secepat mungkin dengan transparansi total harga + ongkir dan tanpa kehilangan isian form.
 - **Anatomi:**
-  - **Stepper 3 Langkah** di bagian atas: `1. Keranjang` → `2. Checkout & Bayar` → `3. Status Pesanan` (langkah sebelumnya dapat diklik untuk mengedit tanpa menghapus isi keranjang).
+- **Stepper 4 Langkah (`TransactionStepper`)** di bagian atas: `1. Keranjang` → `2. Pengiriman` → `3. Pembayaran` → `4. Selesai` (langkah sebelumnya dapat diklik untuk kembali tanpa menghapus isi keranjang; tata letak grid 4 kolom aman di `360px` tanpa _horizontal overflow_).
   - **Login Cepat (`/masuk` — Better Auth):**
     - Browsing 100% bebas tanpa login (_Guest Browsing_). Saat pengguna belum login menekan _Tambah ke Keranjang_ atau _Checkout_, arahkan ke `/masuk?returnTo=<path>` lalu otomatis kembalikan ke halaman asal setelah berhasil login.
     - **Tombol Google OAuth:** WAJIB berlatar putih `#FFFFFF`, border `1px solid #8C8275`, teks `#2D2A26`, ikon Google resmi, tinggi `48px` (opsi tercepat 1-klik ala Granola).
     - **Form Email & Password:** Aturan password manusiawi (minimal 8 karakter; DILARANG aturan ekstrem 12+ karakter rumit tanpa angka berurutan — _Sumber: Video 9_) dilengkapi **indikator validasi _real-time_** yang berubah centang hijau `#4A6855` saat mengetik (_Sumber: Video 4_).
-  - **Keranjang (`/keranjang`):** Daftar item (thumbnail `72×72`, judul, chip warna & catatan custom, harga satuan, stepper `−`/`+` berukuran `44×44 px` — _stepper cocok untuk mengubah jumlah yang sudah ada, Sumber: Video 7_, tombol hapus dengan konfirmasi ringan) + _Sticky Bottom Bar_ mobile berisi subtotal & tombol `"Lanjut ke Checkout"`.
+  - **Keranjang (`/keranjang`):**
+    - **Header Fokus:** Sticky header sederhana (`←` kembali + judul dinamis `"Keranjang Belanja (X Produk)"`), tanpa logo wordmark, search bar, navbar utama, bottom nav, maupun footer agar pembeli fokus menyelesaikan belanja.
+    - **Bar Pilih Semua & Hapus Terpilih:** Checkbox `"Pilih Semua (X/Y)"` (mendukung status _indeterminate_) berdampingan dengan tombol `"Hapus Terpilih"` (dialog konfirmasi sebelum _bulk delete_ `DELETE /api/keranjang`).
+    - **Kartu Item:** Bagian atas memuat checkbox pilih (`44×44 px`, border `#8C8275`), thumbnail `72–80 px`, judul & tombol hapus (`44×44 px`, dengan dialog konfirmasi) di kanan atas, harga satuan, badge warna & `PO X hari` serta status stok jujur, dan catatan custom (khusus `bisaCustom = true`). Baris bawah memuat **Subtotal item** di kiri berseberangan langsung dengan **stepper `−`/`+`** (`44×44 px`) di kanan agar rapi tanpa membungkus baris di mobile — _stepper cocok untuk mengubah jumlah yang sudah ada, Sumber: Video 7_.
+    - **Ringkasan Belanja & Aksi Checkout:** Menghitung subtotal serta memblokir checkout hanya berdasarkan **item terpilih**; memakai panel kanan _sticky_ di desktop (`lg:sticky lg:top-20 lg:self-start`) dan _Sticky Bottom Bar_ di mobile dengan tautan `/checkout?items=id1,id2`.
+    - **Keranjang (`/keranjang`):** Daftar item (thumbnail `72×72`, judul, chip warna & catatan custom, harga satuan, stepper `−`/`+` berukuran `44×44 px` — _stepper cocok untuk mengubah jumlah yang sudah ada, Sumber: Video 7_, tombol hapus dengan konfirmasi ringan) + _Sticky Bottom Bar_ mobile berisi subtotal & tombol `"Lanjut ke Checkout"`.
   - **Checkout (`/checkout`):**
+  - Menerima daftar ID item terpilih dari `/keranjang` melalui query parameter `?items=id1,id2` agar item yang tidak dicentang tetap tersimpan di keranjang.
     - Auto-fill nama & no HP dari `/profil` bila tersedia.
     - Dropdown **Provinsi** dimuat dari **API Wilayah Indonesia** di Server Component (`loading.js` & `error.js`), lalu dropdown **Kota/Kabupaten** dimuat dinamis di Client Component.
     - Ringkasan pembayaran menampilkan **Subtotal**, **Ongkos Kirim** (langsung terhitung transparan dari `TarifOngkir` + estimasi hari tiba saat Provinsi dipilih), dan **Total Bayar** (`Bold 700`).

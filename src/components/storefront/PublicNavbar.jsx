@@ -53,7 +53,9 @@ export default function PublicNavbar({
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/masuk") ||
     pathname === "/keranjang" ||
-    pathname.startsWith("/keranjang/")
+    pathname.startsWith("/keranjang/") ||
+    pathname === "/checkout" ||
+    pathname.startsWith("/checkout/")
   ) {
     return null;
   }

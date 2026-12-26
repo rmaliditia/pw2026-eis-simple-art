@@ -49,7 +49,12 @@ export default function PublicNavbar({
   const [keyword, setKeyword] = useState("");
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
-  if (pathname.startsWith("/dashboard") || pathname.startsWith("/masuk")) {
+  if (
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/masuk") ||
+    pathname === "/keranjang" ||
+    pathname.startsWith("/keranjang/")
+  ) {
     return null;
   }
 

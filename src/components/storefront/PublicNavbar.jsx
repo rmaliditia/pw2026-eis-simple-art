@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { LayoutDashboard, Search, ShoppingBag, User, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import SearchSuggestions from "@/components/katalog/SearchSuggestions";
 
 const BASE_NAV_LINKS = [
   { href: "/", label: "Beranda" },
@@ -37,6 +38,26 @@ function CartBadge({ count }) {
   );
 }
 
+function NavbarSearchFallback() {
+  return (
+    <div role="search" className="relative w-full">
+      <Search
+        aria-hidden="true"
+        strokeWidth={1.75}
+        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[var(--text-muted)]"
+      />
+      <Input
+        type="text"
+        readOnly
+        tabIndex={-1}
+        placeholder="Cari amigurumi, dompet rajut, atau benang..."
+        aria-label="Cari produk rajutan"
+        className="min-h-11 w-full rounded-lg border-[var(--border-control)] bg-[var(--bg-storefront)] pr-3 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+      />
+    </div>
+  );
+}
+
 export default function PublicNavbar({
   isLoggedIn = false,
   isAdminUser = false,
@@ -45,8 +66,6 @@ export default function PublicNavbar({
   showMobileCart,
 }) {
   const pathname = usePathname() || "/";
-  const router = useRouter();
-  const [keyword, setKeyword] = useState("");
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
   if (
@@ -78,29 +97,20 @@ export default function PublicNavbar({
     ? [...BASE_NAV_LINKS, { href: "/pesanan", label: "Pesanan" }]
     : BASE_NAV_LINKS;
 
+  const isCatalogPage = pathname === "/katalog";
+  const showMobileSearchButton = !isCatalogPage;
+
   const shouldShowMobileCart =
     typeof showMobileCart === "boolean"
       ? showMobileCart
       : pathname.startsWith("/produk");
-
-  function handleSearchSubmit(event) {
-    event.preventDefault();
-    const trimmed = keyword.trim();
-    setIsMobileSearchOpen(false);
-
-    if (trimmed) {
-      router.push(`/katalog?cari=${encodeURIComponent(trimmed)}`);
-      return;
-    }
-
-    router.push("/katalog");
-  }
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[var(--border-warm)] bg-[var(--surface)]/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
+          onClick={() => setIsMobileSearchOpen(false)}
           className={`inline-flex min-h-11 shrink-0 items-center rounded-lg px-1 text-lg font-semibold tracking-tight text-[var(--text-primary)] transition-colors hover:text-[var(--primary)] md:text-xl ${FOCUS_RING}`}
         >
           Ei&apos;s Simple Art
@@ -130,28 +140,11 @@ export default function PublicNavbar({
           })}
         </nav>
 
-        <form
-          role="search"
-          onSubmit={handleSearchSubmit}
-          className="hidden max-w-xs flex-1 items-center md:flex lg:max-w-sm"
-        >
-          <div className="relative w-full">
-            <Search
-              aria-hidden="true"
-              strokeWidth={1.75}
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[var(--text-muted)]"
-            />
-            <Input
-              type="search"
-              name="cari"
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              placeholder="Cari amigurumi, dompet rajut, atau benang..."
-              aria-label="Cari produk rajutan"
-              className={`min-h-11 w-full rounded-lg border-[var(--border-control)] bg-[var(--bg-storefront)] pr-3 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] ${FOCUS_RING}`}
-            />
-          </div>
-        </form>
+        <div className="hidden max-w-xs flex-1 items-center md:flex lg:max-w-sm">
+          <Suspense fallback={<NavbarSearchFallback />}>
+            <SearchSuggestions variant="navbar" />
+          </Suspense>
+        </div>
 
         <div className="hidden shrink-0 items-center gap-2 md:flex">
           <Button
@@ -214,86 +207,69 @@ export default function PublicNavbar({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 md:hidden">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setIsMobileSearchOpen((prev) => !prev)}
-            aria-label={
-              isMobileSearchOpen
-                ? "Tutup pencarian produk"
-                : "Buka pencarian produk"
-            }
-            aria-expanded={isMobileSearchOpen}
-            aria-controls="mobile-navbar-search"
-            className={`min-h-11 min-w-11 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-storefront)] hover:text-[var(--primary)] ${FOCUS_RING}`}
-          >
-            {isMobileSearchOpen ? (
-              <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
-            ) : (
-              <Search
-                aria-hidden="true"
-                strokeWidth={1.75}
-                className="size-5"
-              />
+        {(showMobileSearchButton || shouldShowMobileCart) && (
+          <div className="flex shrink-0 items-center gap-1 md:hidden">
+            {showMobileSearchButton && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsMobileSearchOpen((prev) => !prev)}
+                aria-label={
+                  isMobileSearchOpen
+                    ? "Tutup pencarian produk"
+                    : "Buka pencarian produk"
+                }
+                aria-expanded={isMobileSearchOpen}
+                aria-controls="mobile-navbar-search"
+                className={`min-h-11 min-w-11 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-storefront)] hover:text-[var(--primary)] ${FOCUS_RING}`}
+              >
+                {isMobileSearchOpen ? (
+                  <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                ) : (
+                  <Search
+                    aria-hidden="true"
+                    strokeWidth={1.75}
+                    className="size-5"
+                  />
+                )}
+              </Button>
             )}
-          </Button>
 
-          {shouldShowMobileCart && (
-            <Button
-              variant="ghost"
-              size="icon"
-              render={<Link href="/keranjang" />}
-              nativeButton={false}
-              aria-label={cartAriaLabel}
-              className={`relative min-h-11 min-w-11 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-storefront)] hover:text-[var(--primary)] ${FOCUS_RING}`}
-            >
-              <ShoppingBag
-                aria-hidden="true"
-                strokeWidth={1.75}
-                className="size-5"
-              />
-              <CartBadge count={safeCartCount} />
-            </Button>
-          )}
-        </div>
+            {shouldShowMobileCart && (
+              <Button
+                variant="ghost"
+                size="icon"
+                render={<Link href="/keranjang" />}
+                nativeButton={false}
+                onClick={() => setIsMobileSearchOpen(false)}
+                aria-label={cartAriaLabel}
+                className={`relative min-h-11 min-w-11 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-storefront)] hover:text-[var(--primary)] ${FOCUS_RING}`}
+              >
+                <ShoppingBag
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="size-5"
+                />
+                <CartBadge count={safeCartCount} />
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
-      {isMobileSearchOpen && (
+      {showMobileSearchButton && isMobileSearchOpen && (
         <div
           id="mobile-navbar-search"
           className="border-t border-[var(--border-warm)] bg-[var(--surface)] px-4 py-3 md:hidden"
         >
-          <form
-            role="search"
-            onSubmit={handleSearchSubmit}
-            className="flex items-center gap-2"
-          >
-            <div className="relative flex-1">
-              <Search
-                aria-hidden="true"
-                strokeWidth={1.75}
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[var(--text-muted)]"
-              />
-              <Input
-                type="search"
-                name="cari"
-                autoFocus
-                value={keyword}
-                onChange={(event) => setKeyword(event.target.value)}
-                placeholder="Cari produk rajutan..."
-                aria-label="Cari produk rajutan"
-                className={`min-h-11 w-full rounded-lg border-[var(--border-control)] bg-[var(--bg-storefront)] pr-3 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] ${FOCUS_RING}`}
-              />
-            </div>
-            <Button
-              type="submit"
-              className={`min-h-11 shrink-0 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--primary-hover)] ${FOCUS_RING}`}
-            >
-              Cari
-            </Button>
-          </form>
+          <Suspense fallback={<NavbarSearchFallback />}>
+            <SearchSuggestions
+              variant="navbar"
+              autoFocus
+              onNavigate={() => setIsMobileSearchOpen(false)}
+            />
+          </Suspense>
         </div>
       )}
     </header>

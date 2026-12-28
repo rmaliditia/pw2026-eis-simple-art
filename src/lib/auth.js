@@ -3,11 +3,23 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { prisma } from "./prisma";
 
+function toOrigin(value) {
+  if (!value) return null;
+  const trimmed = value.trim().replace(/\/+$/, "");
+  if (!trimmed) return null;
+  return trimmed.startsWith("http://") || trimmed.startsWith("https://")
+    ? trimmed
+    : `https://${trimmed}`;
+}
+
 const trustedOrigins = [
   ...new Set(
     [
-      process.env.BETTER_AUTH_URL,
-      process.env.NEXT_PUBLIC_APP_URL,
+      toOrigin(process.env.BETTER_AUTH_URL),
+      toOrigin(process.env.NEXT_PUBLIC_APP_URL),
+      toOrigin(process.env.VERCEL_URL),
+      toOrigin(process.env.VERCEL_BRANCH_URL),
+      toOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL),
       "http://localhost:3000",
     ].filter(Boolean),
   ),
@@ -21,7 +33,11 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
-  baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL,
+  baseURL:
+    toOrigin(process.env.BETTER_AUTH_URL) ||
+    toOrigin(process.env.NEXT_PUBLIC_APP_URL) ||
+    toOrigin(process.env.VERCEL_URL) ||
+    "http://localhost:3000",
   secret: process.env.BETTER_AUTH_SECRET,
   trustedOrigins,
   emailAndPassword: {

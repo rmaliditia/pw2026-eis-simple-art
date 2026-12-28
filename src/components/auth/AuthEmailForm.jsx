@@ -1,7 +1,7 @@
 // src/components/auth/AuthEmailForm.jsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,8 +20,7 @@ import { cn } from "@/lib/utils";
 const INPUT_BASE_CLASS =
   "min-h-11 w-full rounded-lg border border-border-control bg-surface px-3 py-2 text-sm text-(--text-primary) shadow-none placeholder:text-(--text-muted) focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-60";
 
-const INPUT_ERROR_CLASS =
-  "border-danger focus-visible:border-danger";
+const INPUT_ERROR_CLASS = "border-danger focus-visible:border-danger";
 
 export default function AuthEmailForm({
   mode = AUTH_MODES.MASUK,
@@ -38,12 +37,14 @@ export default function AuthEmailForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState({});
+  const [fieldErrorState, setFieldErrorState] = useState({
+    mode,
+    errors: {},
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    setFieldErrors({});
-  }, [mode]);
+  const fieldErrors =
+    fieldErrorState.mode === mode ? fieldErrorState.errors : {};
 
   const isFormDisabled = disabled || isSubmitting;
 
@@ -56,10 +57,11 @@ export default function AuthEmailForm({
 
   function clearFieldError(field) {
     if (!fieldErrors[field]) return;
-    setFieldErrors((prev) => {
-      const next = { ...prev };
+    setFieldErrorState((prev) => {
+      const currentErrors = prev.mode === mode ? prev.errors : {};
+      const next = { ...currentErrors };
       delete next[field];
-      return next;
+      return { mode, errors: next };
     });
   }
 
@@ -71,11 +73,11 @@ export default function AuthEmailForm({
 
     const validation = validateAuthForm({ mode, name, email, password });
     if (!validation.isValid) {
-      setFieldErrors(validation.errors);
+      setFieldErrorState({ mode, errors: validation.errors });
       return;
     }
 
-    setFieldErrors({});
+    setFieldErrorState({ mode, errors: {} });
     setIsSubmitting(true);
     onLoadingChange?.(true);
 
@@ -140,10 +142,7 @@ export default function AuthEmailForm({
             )}
           />
           {fieldErrors.name && (
-            <p
-              id="name-error"
-              className="text-xs font-medium text-danger"
-            >
+            <p id="name-error" className="text-xs font-medium text-danger">
               {fieldErrors.name}
             </p>
           )}
@@ -178,10 +177,7 @@ export default function AuthEmailForm({
           )}
         />
         {fieldErrors.email && (
-          <p
-            id="email-error"
-            className="text-xs font-medium text-danger"
-          >
+          <p id="email-error" className="text-xs font-medium text-danger">
             {fieldErrors.email}
           </p>
         )}
@@ -242,10 +238,7 @@ export default function AuthEmailForm({
         )}
 
         {fieldErrors.password && (
-          <p
-            id="password-error"
-            className="text-xs font-medium text-danger"
-          >
+          <p id="password-error" className="text-xs font-medium text-danger">
             {fieldErrors.password}
           </p>
         )}

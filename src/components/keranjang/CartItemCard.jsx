@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+
 import {
   AlertCircle,
   AlertTriangle,
@@ -73,9 +75,12 @@ export default function CartItemCard({
 
   const thumbnailContent =
     gambarUrl && !imageError ? (
-      <img
+      <Image
         src={gambarUrl}
         alt={namaProduk}
+        width={80}
+        height={80}
+        sizes="(min-width: 640px) 80px, 72px"
         onError={() => setImageError(true)}
         className={`h-full w-full object-cover ${
           isUnavailable || isOutOfStock ? "opacity-60" : ""

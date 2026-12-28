@@ -18,7 +18,7 @@ export default async function StorefrontShell({ children }) {
 
     if (userId) {
       isLoggedIn = true;
-      isAdminUser = Boolean(isAdmin(session));
+      isAdminUser = isAdmin(session.user);
       userName = session.user.name ?? null;
 
       const [cartAggregate, orderCount] = await Promise.all([

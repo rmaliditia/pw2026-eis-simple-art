@@ -21,8 +21,40 @@ const POPULAR_SEARCHES = [
 
 const EMPTY_SUGGESTIONS = { kategori: [], produk: [] };
 
+const INITIAL_FETCH_STATE = {
+  keyword: "",
+  suggestions: EMPTY_SUGGESTIONS,
+  errorMessage: "",
+};
+
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
+
+function buildSearchUrl(nextCari, isCatalogPage, searchParamsString) {
+  const params = isCatalogPage
+    ? new URLSearchParams(searchParamsString)
+    : new URLSearchParams();
+  params.delete("page");
+
+  if (nextCari) {
+    params.set("cari", nextCari);
+  } else {
+    params.delete("cari");
+  }
+
+  const qs = params.toString();
+  return qs ? `/katalog?${qs}` : "/katalog";
+}
+
+function buildKategoriUrl(slug, isCatalogPage, searchParamsString) {
+  const params = isCatalogPage
+    ? new URLSearchParams(searchParamsString)
+    : new URLSearchParams();
+  params.delete("page");
+  params.delete("cari");
+  params.set("kategori", slug);
+  return `/katalog?${params.toString()}`;
+}
 
 export default function SearchSuggestions({
   initialQuery = "",
@@ -45,19 +77,30 @@ export default function SearchSuggestions({
   const urlCari = isCatalogPage ? searchParams.get("cari") || "" : "";
   const syncedQuery = isNavbar ? urlCari : initialQuery;
 
-  const [query, setQuery] = useState(syncedQuery);
+  const [queryDraft, setQueryDraft] = useState({
+    base: syncedQuery,
+    value: syncedQuery,
+  });
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [suggestions, setSuggestions] = useState(EMPTY_SUGGESTIONS);
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [fetchState, setFetchState] = useState(INITIAL_FETCH_STATE);
 
+  const query =
+    queryDraft.base === syncedQuery ? queryDraft.value : syncedQuery;
   const trimmedQuery = query.trim().replace(/\s+/g, " ");
   const hasKeyword = trimmedQuery.length > 0;
 
-  useEffect(() => {
-    setQuery(syncedQuery);
-  }, [syncedQuery]);
+  const isCurrentKeywordResolved =
+    hasKeyword && fetchState.keyword === trimmedQuery;
+  const suggestions = isCurrentKeywordResolved
+    ? fetchState.suggestions
+    : EMPTY_SUGGESTIONS;
+  const errorMessage = isCurrentKeywordResolved ? fetchState.errorMessage : "";
+  const isLoading = hasKeyword && !isCurrentKeywordResolved;
+
+  function updateQuery(nextValue) {
+    setQueryDraft({ base: syncedQuery, value: nextValue });
+  }
 
   useEffect(() => {
     if (autoFocus) {
@@ -78,16 +121,9 @@ export default function SearchSuggestions({
   }, []);
 
   useEffect(() => {
-    if (!hasKeyword) {
-      setSuggestions(EMPTY_SUGGESTIONS);
-      setIsLoading(false);
-      setErrorMessage("");
-      return;
-    }
+    if (!hasKeyword) return;
 
     const controller = new AbortController();
-    setIsLoading(true);
-    setErrorMessage("");
 
     const timerId = setTimeout(async () => {
       try {
@@ -103,24 +139,28 @@ export default function SearchSuggestions({
           );
         }
 
-        setSuggestions({
-          kategori: Array.isArray(payload?.data?.kategori)
-            ? payload.data.kategori
-            : [],
-          produk: Array.isArray(payload?.data?.produk)
-            ? payload.data.produk.slice(0, 5)
-            : [],
+        if (controller.signal.aborted) return;
+
+        setFetchState({
+          keyword: trimmedQuery,
+          suggestions: {
+            kategori: Array.isArray(payload?.data?.kategori)
+              ? payload.data.kategori
+              : [],
+            produk: Array.isArray(payload?.data?.produk)
+              ? payload.data.produk.slice(0, 5)
+              : [],
+          },
+          errorMessage: "",
         });
       } catch (error) {
-        if (error?.name === "AbortError") return;
-        setSuggestions(EMPTY_SUGGESTIONS);
-        setErrorMessage(
-          "Saran pencarian gagal dimuat. Tekan Enter untuk mencari.",
-        );
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
+        if (error?.name === "AbortError" || controller.signal.aborted) return;
+        setFetchState({
+          keyword: trimmedQuery,
+          suggestions: EMPTY_SUGGESTIONS,
+          errorMessage:
+            "Saran pencarian gagal dimuat. Tekan Enter untuk mencari.",
+        });
       }
     }, DEBOUNCE_MS);
 
@@ -130,39 +170,13 @@ export default function SearchSuggestions({
     };
   }, [hasKeyword, trimmedQuery]);
 
-  function buildSearchUrl(nextCari) {
-    const params = isCatalogPage
-      ? new URLSearchParams(searchParamsString)
-      : new URLSearchParams();
-    params.delete("page");
-
-    if (nextCari) {
-      params.set("cari", nextCari);
-    } else {
-      params.delete("cari");
-    }
-
-    const qs = params.toString();
-    return qs ? `/katalog?${qs}` : "/katalog";
-  }
-
-  function buildKategoriUrl(slug) {
-    const params = isCatalogPage
-      ? new URLSearchParams(searchParamsString)
-      : new URLSearchParams();
-    params.delete("page");
-    params.delete("cari");
-    params.set("kategori", slug);
-    return `/katalog?${params.toString()}`;
-  }
-
   const flatItems = useMemo(() => {
     if (!hasKeyword) {
       return POPULAR_SEARCHES.map((label, idx) => ({
         key: `popular-${idx}`,
         type: "popular",
         label,
-        href: buildSearchUrl(label),
+        href: buildSearchUrl(label, isCatalogPage, searchParamsString),
       }));
     }
 
@@ -172,7 +186,7 @@ export default function SearchSuggestions({
         key: `kategori-${kat.id}`,
         type: "kategori",
         label: kat.nama,
-        href: buildKategoriUrl(kat.slug),
+        href: buildKategoriUrl(kat.slug, isCatalogPage, searchParamsString),
       });
     });
 
@@ -189,7 +203,7 @@ export default function SearchSuggestions({
       key: "lihat-semua",
       type: "all",
       label: trimmedQuery,
-      href: buildSearchUrl(trimmedQuery),
+      href: buildSearchUrl(trimmedQuery, isCatalogPage, searchParamsString),
     });
 
     return items;
@@ -212,8 +226,8 @@ export default function SearchSuggestions({
   }
 
   function navigateToItem(item) {
-    if (item.type === "popular") setQuery(item.label);
-    if (item.type === "kategori") setQuery("");
+    if (item.type === "popular") updateQuery(item.label);
+    if (item.type === "kategori") updateQuery("");
     closeSuggestions();
     onNavigate?.();
     router.push(item.href);
@@ -223,16 +237,17 @@ export default function SearchSuggestions({
     event.preventDefault();
     closeSuggestions();
     onNavigate?.();
-    router.push(buildSearchUrl(trimmedQuery));
+    router.push(
+      buildSearchUrl(trimmedQuery, isCatalogPage, searchParamsString),
+    );
   }
 
   function handleClear() {
-    setQuery("");
-    setSuggestions(EMPTY_SUGGESTIONS);
+    updateQuery("");
+    setFetchState(INITIAL_FETCH_STATE);
     setActiveIndex(-1);
-    setErrorMessage("");
     if (isCatalogPage && searchParams.get("cari")) {
-      router.push(buildSearchUrl(""));
+      router.push(buildSearchUrl("", isCatalogPage, searchParamsString));
     }
     inputRef.current?.focus();
   }
@@ -307,7 +322,7 @@ export default function SearchSuggestions({
           maxLength={MAX_CARI_LENGTH}
           value={query}
           onChange={(event) => {
-            setQuery(event.target.value);
+            updateQuery(event.target.value);
             setIsOpen(true);
             setActiveIndex(-1);
           }}
@@ -363,7 +378,11 @@ export default function SearchSuggestions({
               <div className="flex flex-wrap gap-2">
                 {POPULAR_SEARCHES.map((label, idx) => {
                   const isActive = activeIndex === idx;
-                  const href = buildSearchUrl(label);
+                  const href = buildSearchUrl(
+                    label,
+                    isCatalogPage,
+                    searchParamsString,
+                  );
 
                   return (
                     <Link
@@ -374,7 +393,7 @@ export default function SearchSuggestions({
                       aria-selected={isActive}
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={() => {
-                        setQuery(label);
+                        updateQuery(label);
                         closeSuggestions();
                         onNavigate?.();
                       }}
@@ -433,12 +452,16 @@ export default function SearchSuggestions({
                       <Link
                         key={kat.id}
                         id={`${listboxId}-kategori-${kat.id}`}
-                        href={buildKategoriUrl(kat.slug)}
+                        href={buildKategoriUrl(
+                          kat.slug,
+                          isCatalogPage,
+                          searchParamsString,
+                        )}
                         role="option"
                         aria-selected={isActive}
                         onMouseEnter={() => setActiveIndex(idx)}
                         onClick={() => {
-                          setQuery("");
+                          updateQuery("");
                           closeSuggestions();
                           onNavigate?.();
                         }}
@@ -531,7 +554,11 @@ export default function SearchSuggestions({
               <div className="border-t border-border-warm pt-2">
                 <Link
                   id={`${listboxId}-lihat-semua`}
-                  href={buildSearchUrl(trimmedQuery)}
+                  href={buildSearchUrl(
+                    trimmedQuery,
+                    isCatalogPage,
+                    searchParamsString,
+                  )}
                   role="option"
                   aria-selected={activeIndex === allOptionIndex}
                   onMouseEnter={() => setActiveIndex(allOptionIndex)}

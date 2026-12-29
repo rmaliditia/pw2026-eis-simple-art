@@ -286,6 +286,13 @@ export async function GET(request) {
 
     const where = tampilkanSemua ? {} : { isAktif: true };
 
+    // ?status= hanya untuk ADMIN dengan ?semua=true; nilai lain diabaikan
+    if (tampilkanSemua) {
+      const status = searchParams.get("status");
+      if (status === "aktif") where.isAktif = true;
+      if (status === "nonaktif") where.isAktif = false;
+    }
+
     if (cari) {
       where.OR = [
         { nama: { contains: cari, mode: "insensitive" } },

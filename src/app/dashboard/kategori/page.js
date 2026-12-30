@@ -1,6 +1,12 @@
+import CategoryTableClient from "@/components/dashboard/CategoryTableClient";
+import {
+  buildKategoriOrderBy,
+  buildKategoriWhere,
+  parseSortKategori,
+  parseStatusFilter,
+} from "@/components/dashboard/categoryUtils";
 import { prisma } from "@/lib/prisma";
 import { requirePageAdmin } from "@/lib/session";
-import CategoryTableClient from "@/components/dashboard/CategoryTableClient";
 
 export const metadata = {
   title: "Kategori Produk | Dashboard Admin Ei's Simple Art",
@@ -14,20 +20,70 @@ function ambilParam(value) {
   return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
-async function getDaftarKategori({ cari, halaman }) {
-  const where = cari ? { nama: { contains: cari, mode: "insensitive" } } : {};
+function hitungRingkasanKategori(semuaKategori) {
+  let totalProduk = 0;
+  let kategoriTerisi = 0;
+  let kategoriKosong = 0;
+  let maxUrutan = 0;
+  let kategoriTerbanyak = null;
 
-  const [total, agregat] = await Promise.all([
+  for (const item of semuaKategori) {
+    const jumlahProduk = item._count.produk;
+    totalProduk += jumlahProduk;
+
+    if (jumlahProduk > 0) {
+      kategoriTerisi += 1;
+      if (
+        !kategoriTerbanyak ||
+        jumlahProduk > kategoriTerbanyak.jumlahProduk
+      ) {
+        kategoriTerbanyak = { nama: item.nama, jumlahProduk };
+      }
+    } else {
+      kategoriKosong += 1;
+    }
+
+    if (item.urutan > maxUrutan) {
+      maxUrutan = item.urutan;
+    }
+  }
+
+  return {
+    summary: {
+      totalKategori: semuaKategori.length,
+      totalProduk,
+      kategoriTerisi,
+      kategoriKosong,
+      kategoriTerbanyak,
+    },
+    urutanBerikutnya: maxUrutan + 1,
+  };
+}
+
+async function getDaftarKategori({ cari, status, sort, halaman }) {
+  const where = buildKategoriWhere({ cari, status });
+  const orderBy = buildKategoriOrderBy(sort);
+
+  const [total, semuaKategori] = await Promise.all([
     prisma.kategori.count({ where }),
-    prisma.kategori.aggregate({ _max: { urutan: true } }),
+    prisma.kategori.findMany({
+      orderBy: [{ urutan: "asc" }, { nama: "asc" }],
+      select: {
+        nama: true,
+        urutan: true,
+        _count: { select: { produk: true } },
+      },
+    }),
   ]);
+
+  const { summary, urutanBerikutnya } = hitungRingkasanKategori(semuaKategori);
   const totalPages = Math.max(1, Math.ceil(total / LIMIT));
   // Jaga agar ?page=99 (atau sisa halaman setelah hapus) tidak kosong
   const page = Math.min(halaman, totalPages);
 
   const data = await prisma.kategori.findMany({
     where,
-    orderBy: [{ urutan: "asc" }, { nama: "asc" }],
+    orderBy,
     skip: (page - 1) * LIMIT,
     take: LIMIT,
     select: {
@@ -43,7 +99,8 @@ async function getDaftarKategori({ cari, halaman }) {
   return {
     data,
     meta: { total, page, limit: LIMIT, totalPages },
-    urutanBerikutnya: (agregat._max.urutan ?? 0) + 1,
+    summary,
+    urutanBerikutnya,
   };
 }
 
@@ -52,9 +109,18 @@ export default async function KategoriPage({ searchParams }) {
 
   const params = await searchParams;
   const cari = ambilParam(params.cari).trim();
+  const status = parseStatusFilter(ambilParam(params.status));
+  const sort = parseSortKategori(ambilParam(params.sort));
   const halaman = Math.max(1, Number.parseInt(ambilParam(params.page), 10) || 1);
 
-  const hasil = await getDaftarKategori({ cari, halaman });
+  const hasil = await getDaftarKategori({ cari, status, sort, halaman });
 
-  return <CategoryTableClient {...hasil} cari={cari} />;
+  return (
+    <CategoryTableClient
+      {...hasil}
+      cari={cari}
+      status={status}
+      sort={sort}
+    />
+  );
 }

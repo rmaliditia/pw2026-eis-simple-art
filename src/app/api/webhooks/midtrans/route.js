@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { kirimEmailStatusPesanan } from "@/lib/email";
 
 function verifyMidtransSignature({
   orderId,
@@ -27,52 +28,6 @@ function verifyMidtransSignature({
     Buffer.from(expectedHex, "utf8"),
     Buffer.from(receivedHex, "utf8"),
   );
-}
-
-/**
- * Kirim email konfirmasi pembayaran LUNAS via Resend (non-blocking).
- */
-async function sendLunasConfirmationEmail(pesanan) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const recipientEmail = pesanan?.user?.email;
-  if (!apiKey || !recipientEmail) return;
-
-  const fromEmail =
-    process.env.RESEND_FROM_EMAIL || "Ei's Simple Art <onboarding@resend.dev>";
-
-  const formattedTotal = new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(pesanan.totalBayar);
-
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [recipientEmail],
-        subject: `Pembayaran Lunas: ${pesanan.kodePesanan} — Ei's Simple Art`,
-        html: `
-          <p>Halo ${pesanan.namaPenerima},</p>
-          <p>Pembayaran untuk pesanan <strong>${pesanan.kodePesanan}</strong> sebesar <strong>${formattedTotal}</strong> telah kami terima (<strong>LUNAS</strong>).</p>
-          <p>Pesanan Anda akan segera kami proses dan kemas. Kami akan mengabari kembali saat paket sudah dikirim.</p>
-          <p>Terima kasih telah berbelanja di Ei's Simple Art.</p>
-        `,
-      }),
-    });
-
-    if (!res.ok) {
-      const errBody = await res.text().catch(() => "");
-      console.error("Resend email LUNAS gagal:", res.status, errBody);
-    }
-  } catch (err) {
-    console.error("Resend fetch error (non-blocking):", err);
-  }
 }
 
 export async function POST(request) {
@@ -141,6 +96,8 @@ export async function POST(request) {
         id: true,
         kodePesanan: true,
         namaPenerima: true,
+        subtotal: true,
+        ongkosKirim: true,
         totalBayar: true,
         status: true,
         stokDikurangi: true,
@@ -154,8 +111,13 @@ export async function POST(request) {
         detailPesanan: {
           select: {
             produkId: true,
+            namaProdukSnapshot: true,
+            hargaSnapshot: true,
             jumlah: true,
+            pilihanWarna: true,
+            catatanCustom: true,
           },
+          orderBy: { createdAt: "asc" },
         },
       },
     });
@@ -227,7 +189,11 @@ export async function POST(request) {
       });
 
       if (updatedCount > 0) {
-        await sendLunasConfirmationEmail(pesanan);
+        try {
+          await kirimEmailStatusPesanan(pesanan, "LUNAS");
+        } catch (emailErr) {
+          console.error("Gagal mengirim email LUNAS (non-blocking):", emailErr);
+        }
       }
 
       return NextResponse.json(

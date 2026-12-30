@@ -1,39 +1,66 @@
 import Link from "next/link";
-import { SearchX, Tags } from "lucide-react";
+import { Plus, SearchX, Tags } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { CONTROL } from "./categoryUtils";
+import { CONTROL, DEFAULT_STATUS_FILTER } from "./categoryUtils";
 
-export default function CategoryEmptyState({ cari, onTambah }) {
-  const Ikon = cari ? SearchX : Tags;
+function ambilDeskripsiKosong(cari, status) {
+  if (cari && status !== DEFAULT_STATUS_FILTER) {
+    const labelStatus = status === "kosong" ? "kosong" : "yang terisi produk";
+    return `Tidak ada kategori ${labelStatus} dengan kata kunci "${cari}". Coba ubah pencarian atau reset filter.`;
+  }
+  if (cari) {
+    return `Tidak ada nama atau slug kategori yang cocok dengan "${cari}". Coba kata kunci lain.`;
+  }
+  if (status === "kosong") {
+    return "Semua kategori saat ini sudah memiliki produk terdaftar.";
+  }
+  if (status === "terisi") {
+    return "Belum ada kategori yang memiliki produk terdaftar.";
+  }
+  return "Buat kategori pertama agar produkmu mudah ditemukan pembeli.";
+}
+
+export default function CategoryEmptyState({ cari, status, onTambah }) {
+  const adaFilter = Boolean(cari) || status !== DEFAULT_STATUS_FILTER;
+  const Ikon = adaFilter ? SearchX : Tags;
 
   return (
-    <Card className="items-center gap-3 px-4 py-12 text-center">
-      <Ikon className="size-10 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-      <h2 className="text-base font-semibold text-foreground">
-        {cari ? "Kategori tidak ditemukan" : "Belum ada kategori"}
-      </h2>
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-border-warm bg-surface px-4 py-12 text-center md:rounded-none md:border-0">
+      <Ikon
+        className="size-10 text-muted-foreground"
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
+      <h3 className="text-base font-semibold text-foreground">
+        {adaFilter ? "Kategori tidak ditemukan" : "Belum ada kategori"}
+      </h3>
       <p className="max-w-sm text-sm break-words text-muted-foreground">
-        {cari
-          ? `Tidak ada nama kategori yang cocok dengan "${cari}". Coba kata lain.`
-          : "Buat kategori pertama agar produkmu mudah ditemukan pembeli."}
+        {ambilDeskripsiKosong(cari, status)}
       </p>
-      {cari ? (
+      {adaFilter ? (
         <Button
           variant="outline"
-          className={cn(CONTROL, "px-4")}
+          className={cn(
+            CONTROL,
+            "border-border-control bg-surface px-4 text-foreground hover:bg-admin",
+          )}
           nativeButton={false}
           render={<Link href="/dashboard/kategori" />}
         >
-          Reset Pencarian
+          Reset Filter
         </Button>
       ) : (
-        <Button className={cn(CONTROL, "px-4")} onClick={onTambah}>
-          + Tambah Kategori Pertama
+        <Button
+          type="button"
+          className={cn(CONTROL, "px-4")}
+          onClick={onTambah}
+        >
+          <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+          Tambah Kategori Pertama
         </Button>
       )}
-    </Card>
+    </div>
   );
 }

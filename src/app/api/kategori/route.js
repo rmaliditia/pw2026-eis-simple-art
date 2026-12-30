@@ -1,4 +1,10 @@
 import { NextResponse } from "next/server";
+import {
+  buildKategoriOrderBy,
+  buildKategoriWhere,
+  parseSortKategori,
+  parseStatusFilter,
+} from "@/components/dashboard/categoryUtils";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 
@@ -88,21 +94,23 @@ function validateKategori(body) {
 export async function GET(request) {
   try {
     const { searchParams } = request.nextUrl;
-    const cari = searchParams.get("cari")?.trim();
+    const cari = searchParams.get("cari")?.trim() ?? "";
+    const status = parseStatusFilter(searchParams.get("status"));
+    const sort = parseSortKategori(searchParams.get("sort"));
     const page = parsePositiveInt(searchParams.get("page"), DEFAULT_PAGE);
     const limit = Math.min(
       parsePositiveInt(searchParams.get("limit"), DEFAULT_LIMIT),
       MAX_LIMIT,
     );
-    const where = cari
-      ? { nama: { contains: cari, mode: "insensitive" } }
-      : {};
+
+    const where = buildKategoriWhere({ cari, status });
+    const orderBy = buildKategoriOrderBy(sort);
 
     const [data, total] = await prisma.$transaction([
       prisma.kategori.findMany({
         where,
         select: KATEGORI_SELECT,
-        orderBy: [{ urutan: "asc" }, { nama: "asc" }],
+        orderBy,
         skip: (page - 1) * limit,
         take: limit,
       }),

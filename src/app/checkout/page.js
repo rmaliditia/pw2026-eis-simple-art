@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requirePageAuth } from "@/lib/session";
 import { getProvinsi } from "@/lib/wilayah";
-import CheckoutClient from "@/components/checkout/CheckoutClient";
+import CheckoutClient from "@/app/checkout/CheckoutClient";
 
 export const metadata = {
   title: "Checkout",

@@ -2,31 +2,52 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Info, Plus } from "lucide-react";
+import { CheckCircle2, Info, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import CategoryCardList from "./CategoryCardList";
 import CategoryEmptyState from "./CategoryEmptyState";
 import CategoryFormModal from "./CategoryFormModal";
+import CategoryKpiCards from "./CategoryKpiCards";
 import CategoryPagination from "./CategoryPagination";
 import CategorySearch from "./CategorySearch";
 import CategoryTable from "./CategoryTable";
 import DeleteConfirmDialog from "./DeleteConfirmDialog";
-import { CONTROL } from "./categoryUtils";
+import {
+  CONTROL,
+  DEFAULT_SORT,
+  DEFAULT_STATUS_FILTER,
+} from "./categoryUtils";
 
 const TUTUP = { open: false, kategori: null, key: 0 };
+const DEFAULT_SUMMARY = {
+  totalKategori: 0,
+  totalProduk: 0,
+  kategoriTerisi: 0,
+  kategoriKosong: 0,
+  kategoriTerbanyak: null,
+};
 
-export default function CategoryTableClient({ data, meta, cari, urutanBerikutnya }) {
+export default function CategoryTableClient({
+  data,
+  meta,
+  summary,
+  cari = "",
+  status = DEFAULT_STATUS_FILTER,
+  sort = DEFAULT_SORT,
+  urutanBerikutnya,
+}) {
   const router = useRouter();
   const [form, setForm] = useState(TUTUP);
   const [hapus, setHapus] = useState(TUTUP);
   const [pesan, setPesan] = useState("");
 
-  // Sembunyikan FAB saat data benar-benar kosong tanpa pencarian agar tidak dobel dengan tombol empty state
-  const tampilFab = meta.total > 0 || Boolean(cari);
+  const ringkasan = summary ?? DEFAULT_SUMMARY;
+  const adaFilter = Boolean(cari) || status !== DEFAULT_STATUS_FILTER;
+  // Sembunyikan FAB saat DB benar-benar kosong tanpa filter agar tidak dobel dengan tombol empty state
+  const tampilFab = ringkasan.totalKategori > 0 || adaFilter;
 
-  // key baru setiap dibuka agar isi & pesan error dialog selalu segar
   const buka = (setter, kategori) => {
     setPesan("");
     setter((lama) => ({ open: true, kategori, key: lama.key + 1 }));
@@ -46,42 +67,86 @@ export default function CategoryTableClient({ data, meta, cari, urutanBerikutnya
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 pb-4 md:pb-0">
-      <div className="hidden items-center justify-between gap-3 md:flex">
-        <h2 className="text-base font-semibold text-foreground">
-          Daftar Kategori Produk
-        </h2>
+    <div className="flex min-w-0 flex-col gap-5 pb-4 md:pb-0">
+      {/* Page Header */}
+      <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between md:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold text-foreground lg:text-2xl">
+            Kategori
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Kelola pengelompokan produk dan urutan tampil di katalog toko.
+          </p>
+        </div>
+
         <Button
           type="button"
-          className={cn(CONTROL, "shrink-0 px-4")}
+          className={cn(CONTROL, "hidden shrink-0 px-4 md:inline-flex")}
           onClick={tambah}
         >
-          <Plus strokeWidth={1.75} aria-hidden="true" />
+          <Plus size={16} strokeWidth={2} aria-hidden="true" />
           Tambah Kategori
         </Button>
       </div>
 
-      <CategorySearch cari={cari} />
+      {/* 4 Kartu KPI Jujur dari DB */}
+      <CategoryKpiCards summary={ringkasan} />
 
-      <p role="status" className="text-sm font-medium text-secondary empty:hidden">
-        {pesan}
-      </p>
+      {/* Pesan Status Mutasi */}
+      {pesan && (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-secondary/25 bg-secondary-tint px-4 py-2.5 text-sm font-medium text-secondary"
+        >
+          <CheckCircle2
+            size={16}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="shrink-0"
+          />
+          <span>{pesan}</span>
+        </p>
+      )}
 
-      <section aria-label="Daftar kategori produk" className="flex flex-col gap-3">
-        {meta.total === 0 ? (
-          <CategoryEmptyState cari={cari} onTambah={tambah} />
-        ) : (
-          <>
-            <CategoryCardList data={data} {...aksi} />
-            <CategoryTable data={data} {...aksi} />
-            <CategoryPagination {...meta} cari={cari} />
-          </>
-        )}
+      {/* Kontainer Utama: Toolbar + Tabel/Kartu + Footer Pagination */}
+      <section aria-labelledby="daftar-kategori-heading" className="min-w-0">
+        <h2 id="daftar-kategori-heading" className="sr-only">
+          Daftar Kategori Produk
+        </h2>
+
+        <div className="flex flex-col gap-3 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-border-warm md:bg-surface">
+          <CategorySearch
+            cari={cari}
+            status={status}
+            sort={sort}
+            summary={ringkasan}
+          />
+
+          {meta.total === 0 ? (
+            <CategoryEmptyState
+              cari={cari}
+              status={status}
+              onTambah={tambah}
+            />
+          ) : (
+            <>
+              <CategoryCardList data={data} {...aksi} />
+              <CategoryTable data={data} {...aksi} />
+              <CategoryPagination
+                {...meta}
+                cari={cari}
+                status={status}
+                sort={sort}
+              />
+            </>
+          )}
+        </div>
       </section>
 
       <p className="flex items-start gap-2 text-xs font-medium text-muted-foreground">
         <Info className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        Kategori yang masih memiliki produk tidak dapat dihapus demi menjaga integritas katalog.
+        Kategori yang masih memiliki produk tidak dapat dihapus demi menjaga
+        integritas katalog.
       </p>
 
       {tampilFab && (

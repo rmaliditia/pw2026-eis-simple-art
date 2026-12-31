@@ -26,7 +26,7 @@ const MENU_ADMIN = [
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 
-function AdminAccountFooter({ namaAdmin }) {
+function AdminAccountFooter({ namaAdmin, onNavigasi }) {
   const [memproses, setMemproses] = useState(false);
   const [gagal, setGagal] = useState(false);
 
@@ -39,6 +39,7 @@ function AdminAccountFooter({ namaAdmin }) {
       if (result?.error) {
         throw new Error(result.error.message || "Gagal keluar");
       }
+      onNavigasi?.();
       // Muat ulang penuh agar cache halaman admin ikut dibuang.
       window.location.assign("/");
     } catch {
@@ -51,8 +52,10 @@ function AdminAccountFooter({ namaAdmin }) {
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-xs font-medium">{namaAdmin}</p>
-          <p className="text-xs text-(--text-muted)">Pemilik Usaha</p>
+          <p className="truncate text-xs font-medium text-foreground">
+            {namaAdmin}
+          </p>
+          <p className="text-xs text-muted-foreground">Pemilik Usaha</p>
         </div>
         <Button
           type="button"
@@ -103,16 +106,19 @@ export function AdminSidebarContent({
         <Link
           href="/dashboard"
           onClick={onNavigasi}
-          className="inline-flex min-h-11 w-fit shrink-0 items-center rounded-lg text-lg font-semibold tracking-tight whitespace-nowrap text-[var(--text-primary)] transition-colors hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] md:text-xl"
+          className="inline-flex min-h-11 w-fit shrink-0 items-center rounded-lg text-lg font-semibold tracking-tight whitespace-nowrap text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface md:text-xl"
         >
           Ei&apos;s Simple Art
         </Link>
-        <span className="text-xs leading-none font-medium text-[var(--text-muted)]">
+        <span className="text-xs leading-none font-medium text-muted-foreground">
           Admin
         </span>
       </div>
 
       <nav aria-label="Menu admin" className="p-3">
+        <p className="px-3 pb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          Kelola Toko
+        </p>
         <ul className="flex flex-col gap-2 lg:gap-1">
           {MENU_ADMIN.map(({ href, label, Icon }) => {
             const aktif =
@@ -131,7 +137,7 @@ export function AdminSidebarContent({
                     "flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm transition-colors duration-150",
                     aktif
                       ? "bg-primary/10 font-semibold text-primary"
-                      : "font-medium text-(--text-muted) hover:bg-admin hover:text-(--text-primary)",
+                      : "font-medium text-muted-foreground hover:bg-admin hover:text-foreground",
                     FOCUS_RING,
                   )}
                 >
@@ -159,14 +165,14 @@ export function AdminSidebarContent({
           href="/"
           onClick={onNavigasi}
           className={cn(
-            "flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border-control px-3 text-sm font-medium hover:bg-admin",
+            "flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border-control px-3 text-sm font-medium text-foreground transition-colors duration-150 hover:bg-admin",
             FOCUS_RING,
           )}
         >
           Lihat Toko
           <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
         </Link>
-        <AdminAccountFooter namaAdmin={namaAdmin} />
+        <AdminAccountFooter namaAdmin={namaAdmin} onNavigasi={onNavigasi} />
       </div>
     </>
   );

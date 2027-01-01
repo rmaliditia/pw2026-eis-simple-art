@@ -95,24 +95,20 @@ export default function ProductGallery({
   const triggerBtnRef = useRef(null);
   const closeBtnRef = useRef(null);
 
-  useEffect(() => {
-    if (activeIndex >= images.length) {
-      setActiveIndex(0);
-    }
-  }, [activeIndex, images.length]);
-
   const totalImages = images.length;
   const hasMultiple = totalImages > 1;
-  const currentImage = images[activeIndex] || images[0] || null;
+  const safeActiveIndex =
+    totalImages > 0 && activeIndex < totalImages ? activeIndex : 0;
+  const currentImage = images[safeActiveIndex] || null;
 
   const openLightbox = useCallback(
-    (index = activeIndex) => {
+    (index = safeActiveIndex) => {
       if (!totalImages) return;
       setActiveIndex(index);
       setIsZoomed(false);
       setIsLightboxOpen(true);
     },
-    [activeIndex, totalImages],
+    [safeActiveIndex, totalImages],
   );
 
   const closeLightbox = useCallback(() => {
@@ -125,13 +121,19 @@ export default function ProductGallery({
 
   const goPrev = useCallback(() => {
     if (!hasMultiple) return;
-    setActiveIndex((prev) => (prev - 1 + totalImages) % totalImages);
+    setActiveIndex((prev) => {
+      const current = prev < totalImages ? prev : 0;
+      return (current - 1 + totalImages) % totalImages;
+    });
     setIsZoomed(false);
   }, [hasMultiple, totalImages]);
 
   const goNext = useCallback(() => {
     if (!hasMultiple) return;
-    setActiveIndex((prev) => (prev + 1) % totalImages);
+    setActiveIndex((prev) => {
+      const current = prev < totalImages ? prev : 0;
+      return (current + 1) % totalImages;
+    });
     setIsZoomed(false);
   }, [hasMultiple, totalImages]);
 
@@ -196,7 +198,7 @@ export default function ProductGallery({
 
   if (!currentImage) {
     return (
-      <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] text-[var(--text-muted)]">
+      <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-xl border border-border-warm bg-surface text-(--text-muted)">
         <ImageOff className="size-8 opacity-60" strokeWidth={1.5} />
         <span className="text-xs">Foto produk belum tersedia</span>
       </div>
@@ -205,7 +207,7 @@ export default function ProductGallery({
 
   const resolvedCaption = hasMultiple
     ? currentImage.caption === nama
-      ? `${nama} — Foto ${activeIndex + 1}`
+      ? `${nama} — Foto ${safeActiveIndex + 1}`
       : currentImage.caption
     : currentImage.caption;
 
@@ -225,11 +227,11 @@ export default function ProductGallery({
       onClick={(e) => {
         if (e.target === e.currentTarget) closeLightbox();
       }}
-      className="fixed inset-0 z-[100] flex flex-col bg-[#1A1816]/95 text-white backdrop-blur-sm"
+      className="fixed inset-0 z-100 flex flex-col bg-[#1A1816]/95 text-white backdrop-blur-sm"
     >
       <div className="mx-auto flex w-full max-w-3xl shrink-0 items-center justify-between px-4 pt-4 pb-2">
         <span className="rounded-full bg-white/15 px-3.5 py-1 text-xs font-medium tabular-nums text-white">
-          {activeIndex + 1} / {totalImages}
+          {safeActiveIndex + 1} / {totalImages}
         </span>
 
         <div className="flex items-center gap-2">
@@ -238,7 +240,7 @@ export default function ProductGallery({
             onClick={() => setIsZoomed((z) => !z)}
             aria-label={isZoomed ? "Perkecil foto" : "Perbesar foto"}
             aria-pressed={isZoomed}
-            className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1816]"
+            className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1816]"
           >
             {isZoomed ? (
               <ZoomOut className="size-5" strokeWidth={1.75} />
@@ -252,7 +254,7 @@ export default function ProductGallery({
             type="button"
             onClick={closeLightbox}
             aria-label="Tutup lightbox foto"
-            className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1816]"
+            className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1816]"
           >
             <X className="size-5" strokeWidth={1.75} />
           </button>
@@ -273,7 +275,7 @@ export default function ProductGallery({
           }}
           className="relative flex w-full items-center justify-center"
         >
-          <div className="relative flex aspect-square max-h-[54vh] w-full max-w-[460px] items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#2D2A26]">
+          <div className="relative flex aspect-square max-h-[54vh] w-full max-w-115 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#2D2A26]">
             <img
               src={currentImage.src}
               alt={currentImage.alt}
@@ -294,7 +296,7 @@ export default function ProductGallery({
                 type="button"
                 onClick={goPrev}
                 aria-label="Foto sebelumnya"
-                className="absolute top-1/2 left-2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] sm:left-4"
+                className="absolute top-1/2 left-2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:left-4"
               >
                 <ChevronLeft className="size-5" strokeWidth={1.75} />
               </button>
@@ -303,7 +305,7 @@ export default function ProductGallery({
                 type="button"
                 onClick={goNext}
                 aria-label="Foto berikutnya"
-                className="absolute top-1/2 right-2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] sm:right-4"
+                className="absolute top-1/2 right-2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:right-4"
               >
                 <ChevronRight className="size-5" strokeWidth={1.75} />
               </button>
@@ -311,7 +313,7 @@ export default function ProductGallery({
           )}
         </div>
 
-        <figcaption className="flex w-full max-w-[460px] flex-col gap-1 px-1 text-center">
+        <figcaption className="flex w-full max-w-115 flex-col gap-1 px-1 text-center">
           <p className="text-sm font-semibold text-white sm:text-base">
             {resolvedCaption}
           </p>
@@ -331,7 +333,7 @@ export default function ProductGallery({
             className="mx-auto flex w-fit items-center justify-center gap-2.5 px-1 py-1"
           >
             {images.map((item, idx) => {
-              const isActive = idx === activeIndex;
+              const isActive = idx === safeActiveIndex;
               return (
                 <button
                   key={`lightbox-thumb-${item.src}-${idx}`}
@@ -342,9 +344,9 @@ export default function ProductGallery({
                   aria-current={isActive ? "true" : undefined}
                   className={[
                     "size-14 min-h-11 min-w-11 shrink-0 overflow-hidden rounded-lg transition-all",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1816]",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1816]",
                     isActive
-                      ? "scale-105 border-2 border-[var(--primary)] ring-2 ring-[var(--primary)]/45 opacity-100"
+                      ? "scale-105 border-2 border-primary ring-2 ring-(--primary)/45 opacity-100"
                       : "border border-white/25 opacity-60 hover:opacity-95",
                   ].join(" ")}
                 >
@@ -368,13 +370,13 @@ export default function ProductGallery({
 
   return (
     <div className="space-y-3">
-      <div className="group relative aspect-square w-full overflow-hidden rounded-xl border border-[var(--border-warm)] bg-[var(--surface)]">
+      <div className="group relative aspect-square w-full overflow-hidden rounded-xl border border-border-warm bg-surface">
         <button
           ref={triggerBtnRef}
           type="button"
-          onClick={() => openLightbox(activeIndex)}
+          onClick={() => openLightbox(safeActiveIndex)}
           aria-label={`Perbesar foto ${resolvedCaption}`}
-          className="block size-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-inset"
+          className="block size-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset"
         >
           <img
             src={currentImage.src}
@@ -385,7 +387,7 @@ export default function ProductGallery({
 
         <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
           <span className="rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium tabular-nums text-white backdrop-blur-sm">
-            {activeIndex + 1} / {totalImages}
+            {safeActiveIndex + 1} / {totalImages}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
             <Maximize2 className="size-3.5" strokeWidth={1.75} />
@@ -399,7 +401,7 @@ export default function ProductGallery({
               type="button"
               onClick={goPrev}
               aria-label="Foto sebelumnya"
-              className="absolute top-1/2 left-2.5 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              className="absolute top-1/2 left-2.5 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <ChevronLeft className="size-5" strokeWidth={1.75} />
             </button>
@@ -408,7 +410,7 @@ export default function ProductGallery({
               type="button"
               onClick={goNext}
               aria-label="Foto berikutnya"
-              className="absolute top-1/2 right-2.5 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              className="absolute top-1/2 right-2.5 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <ChevronRight className="size-5" strokeWidth={1.75} />
             </button>
@@ -423,7 +425,7 @@ export default function ProductGallery({
           className="mx-auto flex w-fit items-center justify-center gap-2.5 px-1 py-1"
         >
           {images.map((item, idx) => {
-            const isActive = idx === activeIndex;
+            const isActive = idx === safeActiveIndex;
             return (
               <button
                 key={`pdp-thumb-${item.src}-${idx}`}
@@ -434,10 +436,10 @@ export default function ProductGallery({
                 aria-current={isActive ? "true" : undefined}
                 className={[
                   "size-16 min-h-11 min-w-11 shrink-0 overflow-hidden rounded-lg transition-all",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-storefront)]",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-storefront",
                   isActive
-                    ? "border-2 border-[var(--primary)] ring-2 ring-[var(--primary)]/25 opacity-100"
-                    : "border border-[var(--border-control)] opacity-70 hover:opacity-100",
+                    ? "border-2 border-primary ring-2 ring-(--primary)/25 opacity-100"
+                    : "border border-border-control opacity-70 hover:opacity-100",
                 ].join(" ")}
               >
                 <img

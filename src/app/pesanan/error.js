@@ -3,10 +3,10 @@
 import { AlertCircle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export default function PesananError({ error, reset }) {
+export default function PesananError({ reset }) {
   return (
     <div className="flex min-h-[60vh] items-center justify-center bg-storefront px-4 py-12">
-      <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-xl border border-border-warm bg-surface p-6 text-center">
+      <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-xl border border-danger/30 bg-surface p-6 text-center">
         <div
           aria-hidden="true"
           className="flex size-12 items-center justify-center rounded-full bg-danger-tint text-danger"
@@ -18,9 +18,9 @@ export default function PesananError({ error, reset }) {
           <h2 className="text-lg font-semibold text-foreground">
             Gagal Memuat Daftar Pesanan
           </h2>
-          <p className="text-sm text-muted-foreground">
-            {error?.message ||
-              "Terjadi gangguan saat mengambil data pesanan Anda. Silakan coba lagi."}
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Terjadi gangguan saat mengambil data pesanan Anda. Silakan muat
+            ulang beberapa saat lagi.
           </p>
         </div>
 

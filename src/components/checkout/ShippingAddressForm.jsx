@@ -129,7 +129,7 @@ export default function ShippingAddressForm({
                 <SelectItem
                   key={prov.kodeProvinsi}
                   value={prov.kodeProvinsi}
-                  className="min-h-10 cursor-pointer py-2 text-sm"
+                  className="min-h-11 cursor-pointer py-2 text-sm"
                 >
                   {prov.namaProvinsi}
                 </SelectItem>
@@ -177,7 +177,7 @@ export default function ShippingAddressForm({
                 <SelectItem
                   key={item.kodeKota}
                   value={item.kodeKota}
-                  className="min-h-10 cursor-pointer py-2 text-sm"
+                  className="min-h-11 cursor-pointer py-2 text-sm"
                 >
                   {item.kota}
                 </SelectItem>
@@ -185,16 +185,19 @@ export default function ShippingAddressForm({
             </SelectContent>
           </Select>
           {kotaError && (
-            <p role="alert" className="text-xs text-danger">
-              {kotaError}{" "}
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-2 text-xs text-danger"
+            >
+              <span>{kotaError}</span>
               <button
                 type="button"
                 onClick={onRetryKota}
-                className="font-medium underline hover:text-primary"
+                className="inline-flex min-h-11 items-center rounded-md px-1 font-medium underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 Coba lagi
               </button>
-            </p>
+            </div>
           )}
           {errors.kodeKota && !kotaError && (
             <p id="error-kota" role="alert" className="text-xs text-danger">
@@ -241,12 +244,23 @@ export default function ShippingAddressForm({
           <Input
             id="checkout-catatan"
             type="text"
+            maxLength={300}
             disabled={disabled}
             value={formValues.catatanPembeli}
             onChange={(e) => onFieldChange("catatanPembeli", e.target.value)}
+            onBlur={() => onFieldBlur("catatanPembeli")}
+            aria-invalid={Boolean(errors.catatanPembeli)}
+            aria-describedby={
+              errors.catatanPembeli ? "error-catatan" : undefined
+            }
             placeholder="Contoh: Titip ke pos satpam jika rumah kosong"
             className="min-h-11 rounded-lg border-border-control bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
           />
+          {errors.catatanPembeli && (
+            <p id="error-catatan" role="alert" className="text-xs text-danger">
+              {errors.catatanPembeli}
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>

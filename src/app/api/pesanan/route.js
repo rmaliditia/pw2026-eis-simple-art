@@ -1,4 +1,4 @@
-import crypto from "crypto";
+﻿import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isAdmin, requireAuth } from "@/lib/session";
@@ -262,7 +262,7 @@ export async function GET(request) {
 
     // Sinkronisasi pesanan kedaluwarsa 24 jam sebelum membaca daftar
     try {
-      await syncExpiredPendingOrders(admin ? {} : { userId: session.user.id });
+      await syncPendingOrders(admin ? {} : { userId: session.user.id });
     } catch (syncError) {
       console.error("Sinkronisasi pesanan kedaluwarsa gagal:", syncError);
     }
@@ -443,7 +443,7 @@ export async function POST(request) {
 
     // Sinkronkan pesanan kedaluwarsa milik user terlebih dahulu agar stok yang menggantung kembali tersedia
     try {
-      await syncExpiredPendingOrders({ userId: session.user.id });
+      await syncPendingOrders({ userId: session.user.id });
     } catch (syncError) {
       console.error("Sinkronisasi pesanan user gagal:", syncError);
     }
@@ -787,3 +787,4 @@ export async function POST(request) {
     );
   }
 }
+

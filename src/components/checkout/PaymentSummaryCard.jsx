@@ -13,6 +13,7 @@ export default function PaymentSummaryCard({
   ongkirError,
   isSubmitting,
   onSubmit,
+  onRetryOngkir,
 }) {
   const ongkosKirim = ongkirData?.tarifFlat ?? 0;
   const hasOngkir = Boolean(ongkirData) && !isLoadingOngkir && !ongkirError;
@@ -62,9 +63,21 @@ export default function PaymentSummaryCard({
             </div>
 
             {ongkirError && (
-              <p role="alert" className="text-xs text-danger">
-                {ongkirError}
-              </p>
+              <div
+                role="alert"
+                className="flex flex-wrap items-center gap-2 text-xs text-danger"
+              >
+                <span>{ongkirError}</span>
+                {onRetryOngkir && (
+                  <button
+                    type="button"
+                    onClick={onRetryOngkir}
+                    className="inline-flex min-h-11 items-center rounded-md px-1 font-medium underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    Coba lagi
+                  </button>
+                )}
+              </div>
             )}
 
             {hasOngkir && ongkirData?.estimasiHari && (

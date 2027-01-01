@@ -4,7 +4,12 @@ import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export default function DashboardError({ error, reset, retry }) {
+export default function DashboardError({
+  error,
+  reset,
+  retry,
+  unstable_retry,
+}) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -26,8 +31,8 @@ export default function DashboardError({ error, reset, retry }) {
       </p>
       <Button
         type="button"
-        onClick={() => (retry ?? reset)?.()}
-        className="min-h-11 bg-primary px-4 text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        onClick={() => (retry ?? unstable_retry ?? reset)?.()}
+        className="h-auto min-h-11 bg-primary px-4 text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus-ring"
       >
         Coba Lagi
       </Button>

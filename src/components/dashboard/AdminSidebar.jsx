@@ -110,9 +110,6 @@ export function AdminSidebarContent({
         >
           Ei&apos;s Simple Art
         </Link>
-        <span className="text-xs leading-none font-medium text-muted-foreground">
-          Admin
-        </span>
       </div>
 
       <nav aria-label="Menu admin" className="p-3">

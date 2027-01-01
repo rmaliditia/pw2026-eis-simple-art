@@ -30,10 +30,9 @@ const TEKS_OPSIONAL = [
 ];
 
 function errorResponse(error, status, details) {
-  return NextResponse.json(
-    details ? { error, details } : { error },
-    { status },
-  );
+  return NextResponse.json(details ? { error, details } : { error }, {
+    status,
+  });
 }
 
 function notFoundResponse() {
@@ -205,15 +204,19 @@ function validatePerubahan(body) {
 }
 
 function daftarPath(produk) {
-  return [produk.gambarPath, ...produk.galeriPath];
+  return [produk.gambarPath, ...(produk.galeriPath ?? [])];
 }
 
 // Dipanggil setelah database berhasil diubah. Gagal hapus file hanya dicatat.
 async function hapusFoto(paths) {
-  // Lewati null, string kosong, dan URL eksternal
-  const valid = [...new Set(paths)].filter(
-    (path) => path && !path.includes("://"),
-  );
+  // Lewati null, string kosong, path lokal berawalan "/", dan URL eksternal
+  const valid = [
+    ...new Set(
+      paths
+        .filter((path) => typeof path === "string")
+        .map((path) => path.trim()),
+    ),
+  ].filter((path) => path && !path.startsWith("/") && !path.includes("://"));
   const hasil = await Promise.allSettled(
     valid.map((objectPath) =>
       deleteFromSupabaseStorage({ bucket: BUCKET, objectPath }),

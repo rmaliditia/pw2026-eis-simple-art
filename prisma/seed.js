@@ -2,6 +2,9 @@ import "dotenv/config";
 import { prisma } from "../src/lib/prisma.js";
 import { auth } from "../src/lib/auth.js";
 
+const SLUG_ALAT_BAHAN = "alat-dan-bahan";
+const PLACEHOLDER_PREFIX = "https://placehold.co/";
+
 const AKUN_DEMO = [
   {
     name: "Admin Ei's Simple Art",
@@ -111,8 +114,8 @@ const DATA_PRODUK = [
       "Boneka kelinci amigurumi rajut tangan dengan jahitan rapat dan isian dakron empuk. Cocok dijadikan kado atau pajangan kamar.",
     harga: 196000,
     stok: 5,
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Kelinci+Amigurumi",
+    gambarUrl: "/images/produk/boneka-kelinci-amigurumi.jpeg",
+    galeriUrl: [],
     isHandmade: true,
     bisaCustom: true,
     pilihanWarna: ["Krem", "Cokelat Susu", "Dusty Pink"],
@@ -129,8 +132,8 @@ const DATA_PRODUK = [
       "Boneka amigurumi karakter badut ceria hasil rajutan tangan penuh ketelitian. Bisa request kombinasi warna baju dan topi.",
     harga: 147000,
     stok: 4,
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Amigurumi+Badut",
+    gambarUrl: "/images/produk/boneka-amigurumi-badut.jpeg",
+    galeriUrl: [],
     isHandmade: true,
     bisaCustom: true,
     pilihanWarna: ["Terakota", "Sage", "Krem"],
@@ -147,8 +150,11 @@ const DATA_PRODUK = [
       "Dompet rajut handmade beraksen motif bunga timbul dengan resleting rapi dan lapisan dalam furing.",
     harga: 118750,
     stok: 6,
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Dompet+Bunga",
+    gambarUrl: "/images/produk/dompet-rajut-bunga-1.jpeg",
+    galeriUrl: [
+      "/images/produk/dompet-rajut-bunga-2.jpeg",
+      "/images/produk/dompet-rajut-bunga-3.jpeg",
+    ],
     isHandmade: true,
     bisaCustom: true,
     pilihanWarna: ["Krem", "Sage", "Terakota", "Marun"],
@@ -165,8 +171,11 @@ const DATA_PRODUK = [
       "Benang rajut t-shirt lembut dan elastis, ideal untuk membuat tas, keranjang penyimpanan, atau tatakan gelas.",
     harga: 55000,
     stok: 20,
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Benang+T-shirt",
+    gambarUrl: "/images/produk/benang-rajut-t-shirt-1.jpeg",
+    galeriUrl: [
+      "/images/produk/benang-rajut-t-shirt-2.jpeg",
+      "/images/produk/benang-rajut-t-shirt-3.jpeg",
+    ],
     isHandmade: false,
     bisaCustom: false,
     pilihanWarna: ["Krem", "Sage", "Hitam", "Terakota"],
@@ -183,8 +192,8 @@ const DATA_PRODUK = [
       "Gantungan kunci rajut berbentuk bunga mungil lengkap dengan ring gantungan kokoh untuk tas atau kunci.",
     harga: 10000,
     stok: 15,
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Ganci+Bunga",
+    gambarUrl: "/images/produk/gantungan-kunci-rajut-bunga-mini-1.jpeg",
+    galeriUrl: ["/images/produk/gantungan-kunci-rajut-bunga-mini-2.jpeg"],
     isHandmade: true,
     bisaCustom: false,
     pilihanWarna: ["Kuning Pastel", "Dusty Pink", "Putih"],
@@ -201,8 +210,11 @@ const DATA_PRODUK = [
       "Gantungan kunci rajut karakter hewan mini yang ringan dan menggemaskan, cocok untuk hadiah teman atau suvenir.",
     harga: 15000,
     stok: 12,
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Ganci+Hewan",
+    gambarUrl: "/images/produk/gantungan-kunci-rajut-hewan-mini-1.jpeg",
+    galeriUrl: [
+      "/images/produk/gantungan-kunci-rajut-hewan-mini-2.jpeg",
+      "/images/produk/gantungan-kunci-rajut-hewan-mini-3.jpeg",
+    ],
     isHandmade: true,
     bisaCustom: false,
     pilihanWarna: ["Cokelat", "Krem", "Abu-abu"],
@@ -219,8 +231,11 @@ const DATA_PRODUK = [
       "Tas selempang rajut dengan tali panjang nyaman dan furing dalam, muat ponsel, dompet, serta kebutuhan harian.",
     harga: 165000,
     stok: 4,
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Tas+Selempang",
+    gambarUrl: "/images/produk/tas-selempang-rajut-1.jpeg",
+    galeriUrl: [
+      "/images/produk/tas-selempang-rajut-2.jpeg",
+      "/images/produk/tas-selempang-rajut-3.jpeg",
+    ],
     isHandmade: true,
     bisaCustom: true,
     pilihanWarna: ["Krem", "Cokelat Tua", "Sage"],
@@ -237,8 +252,8 @@ const DATA_PRODUK = [
       "Tote bag rajut berkapasitas lega dengan pegangan kokoh untuk kuliah, kerja, atau belanja santai.",
     harga: 185000,
     stok: 3, // Contoh nyata stok terbatas jujur (1-3 pcs)
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Tote+Bag+Rajut",
+    gambarUrl: "/images/produk/tote-bag-rajut-1.jpeg",
+    galeriUrl: ["/images/produk/tote-bag-rajut-2.jpeg"],
     isHandmade: true,
     bisaCustom: true,
     pilihanWarna: ["Krem", "Terakota", "Sage", "Hitam"],
@@ -255,8 +270,8 @@ const DATA_PRODUK = [
       "Dompet koin rajut ringkas dengan kancing/resleting praktis untuk menyimpan uang receh, earphone, atau lip balm.",
     harga: 45000,
     stok: 10,
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Dompet+Koin",
+    gambarUrl: "/images/produk/dompet-koin-rajut-1.jpeg",
+    galeriUrl: ["/images/produk/dompet-koin-rajut-2.jpeg"],
     isHandmade: true,
     bisaCustom: true,
     pilihanWarna: ["Sage", "Terakota", "Krem", "Navy"],
@@ -273,8 +288,8 @@ const DATA_PRODUK = [
       "Jarum hakpen ergonomis dengan gagang nyaman digenggam untuk pemula maupun perajin berpengalaman.",
     harga: 18000,
     stok: 25,
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Jarum+Hakpen",
+    gambarUrl: "/images/produk/jarum-hakpen-rajut.jpeg",
+    galeriUrl: [],
     isHandmade: false,
     bisaCustom: false,
     pilihanWarna: ["3.0 mm", "4.0 mm", "5.0 mm"],
@@ -291,8 +306,8 @@ const DATA_PRODUK = [
       "Kain furing halus untuk melapisi bagian dalam tas atau dompet rajut agar bentuk tetap rapi dan barang tidak tersangkut.",
     harga: 25000,
     stok: 15,
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Kain+Furing",
+    gambarUrl: "/images/produk/kain-furing-pelapis-tas-1.jpeg",
+    galeriUrl: ["/images/produk/kain-furing-pelapis-tas-2.jpeg"],
     isHandmade: false,
     bisaCustom: false,
     pilihanWarna: ["Krem", "Cokelat", "Hitam"],
@@ -309,8 +324,11 @@ const DATA_PRODUK = [
       "Set peniti penanda tusukan rajut warna-warni untuk membantu menghitung pola amigurumi maupun rajutan melingkar.",
     harga: 12000,
     stok: 30,
-    gambarUrl:
-      "https://placehold.co/600x600/FAF7F2/2D2A26.png?text=Stitch+Marker",
+    gambarUrl: "/images/produk/peniti-penanda-rajut-1.jpeg",
+    galeriUrl: [
+      "/images/produk/peniti-penanda-rajut-2.jpeg",
+      "/images/produk/peniti-penanda-rajut-3.jpeg",
+    ],
     isHandmade: false,
     bisaCustom: false,
     pilihanWarna: ["Campur Warna"],
@@ -384,8 +402,10 @@ async function seedTarifOngkir() {
 }
 
 async function seedProduk(mapSlugKeId) {
+  let digantiDariPlaceholder = 0;
+
   for (const item of DATA_PRODUK) {
-    const { kategoriSlug, ...dataProduk } = item;
+    const { kategoriSlug, galeriUrl = [], ...dataProduk } = item;
     const kategoriId = mapSlugKeId.get(kategoriSlug);
     if (!kategoriId) {
       throw new Error(
@@ -393,21 +413,57 @@ async function seedProduk(mapSlugKeId) {
       );
     }
 
-    await prisma.produk.upsert({
+    const isAlatBahan = kategoriSlug === SLUG_ALAT_BAHAN;
+    // Aset lokal seed memakai "" pada galeriPath agar sejajar galeriUrl & aman dari auto-delete Supabase
+    const galeriPath = galeriUrl.map(() => "");
+
+    const produk = await prisma.produk.upsert({
       where: { slug: dataProduk.slug },
       // Dikosongkan agar produk/foto yang sudah diedit di dashboard admin tidak tertimpa saat seed diulang
       update: {},
       create: {
         ...dataProduk,
         kategoriId,
-        gambarPath: null, // Foto eksternal seed tidak ikut dihapus auto-delete Supabase
-        galeriUrl: [],
-        galeriPath: [],
+        isHandmade: isAlatBahan ? false : dataProduk.isHandmade,
+        bisaCustom: isAlatBahan ? false : dataProduk.bisaCustom,
+        gambarPath: null, // Foto lokal seed tidak ikut dihapus auto-delete Supabase
+        galeriUrl,
+        galeriPath,
         isAktif: true,
       },
+      select: {
+        id: true,
+        gambarUrl: true,
+        gambarPath: true,
+        galeriUrl: true,
+      },
     });
+
+    // Migrasi idempotent: hanya ganti baris lama yang masih memakai foto placeholder placehold.co
+    if (
+      produk.gambarUrl.startsWith(PLACEHOLDER_PREFIX) &&
+      produk.gambarPath === null
+    ) {
+      const updateFoto = {
+        gambarUrl: dataProduk.gambarUrl,
+        gambarPath: null,
+      };
+      if (produk.galeriUrl.length === 0 && galeriUrl.length > 0) {
+        updateFoto.galeriUrl = galeriUrl;
+        updateFoto.galeriPath = galeriPath;
+      }
+
+      await prisma.produk.update({
+        where: { id: produk.id },
+        data: updateFoto,
+      });
+      digantiDariPlaceholder += 1;
+    }
   }
-  console.log(`Seed produk selesai (${DATA_PRODUK.length} produk).`);
+
+  console.log(
+    `Seed produk selesai (${DATA_PRODUK.length} produk, ${digantiDariPlaceholder} foto placeholder diperbarui).`,
+  );
 }
 
 async function main() {

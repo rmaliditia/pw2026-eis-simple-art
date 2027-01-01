@@ -1,3 +1,5 @@
+import { formatRupiah } from "@/lib/format";
+
 // Konstanta & helper bersama untuk halaman dan komponen Dashboard Produk
 
 // Target sentuh minimal 44px + outline fokus yang jelas (selaras dengan categoryUtils.js)
@@ -7,6 +9,92 @@ export const CONTROL =
 export const LIMIT_PRODUK = 10;
 export const MAX_GALERI = 10;
 export const TIPE_FOTO = ["image/jpeg", "image/png", "image/webp"];
+export const BATAS_STOK_MENIPIS = 3;
+export const DEFAULT_SORT = "terbaru";
+
+export const OPSI_URUTKAN = [
+  {
+    value: "terbaru",
+    label: "Terbaru",
+    desc: "Produk yang paling baru ditambahkan",
+  },
+  {
+    value: "stok_asc",
+    label: "Stok Paling Sedikit",
+    desc: "Dahulukan stok habis dan menipis",
+  },
+  {
+    value: "stok_desc",
+    label: "Stok Terbanyak",
+    desc: "Urutkan dari stok terbesar",
+  },
+  {
+    value: "harga_asc",
+    label: "Harga Terendah",
+    desc: "Dari harga paling terjangkau",
+  },
+  {
+    value: "harga_desc",
+    label: "Harga Tertinggi",
+    desc: "Dari harga paling tinggi",
+  },
+  {
+    value: "nama_asc",
+    label: "Nama A–Z",
+    desc: "Urutkan sesuai abjad nama produk",
+  },
+  {
+    value: "terlama",
+    label: "Terlama",
+    desc: "Produk yang paling awal dibuat",
+  },
+];
+
+export const PRESET_HARGA = [
+  {
+    id: "under-25k",
+    label: `< ${formatRupiah(25000)}`,
+    minHarga: "",
+    maxHarga: "25000",
+  },
+  {
+    id: "25k-100k",
+    label: `${formatRupiah(25000)} – ${formatRupiah(100000)}`,
+    minHarga: "25000",
+    maxHarga: "100000",
+  },
+  {
+    id: "over-100k",
+    label: `> ${formatRupiah(100000)}`,
+    minHarga: "100000",
+    maxHarga: "",
+  },
+];
+
+export const FILTER_KOSONG = {
+  kategori: "",
+  status: "",
+  stok: "",
+  handmade: "",
+  bisaCustom: "",
+  po: "",
+  minHarga: "",
+  maxHarga: "",
+};
+
+const SORT_VALID = new Set(OPSI_URUTKAN.map((item) => item.value));
+const STOK_VALID = new Set(["tersedia", "menipis", "habis"]);
+
+// id dipakai sebagai pembeda terakhir agar produk tidak dobel antarhalaman
+const ORDER_BY_PRODUK = {
+  terbaru: [{ createdAt: "desc" }, { id: "asc" }],
+  terlama: [{ createdAt: "asc" }, { id: "asc" }],
+  stok_asc: [{ stok: "asc" }, { nama: "asc" }, { id: "asc" }],
+  stok_desc: [{ stok: "desc" }, { nama: "asc" }, { id: "asc" }],
+  harga_asc: [{ harga: "asc" }, { createdAt: "desc" }, { id: "asc" }],
+  harga_desc: [{ harga: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+  nama_asc: [{ nama: "asc" }, { id: "asc" }],
+};
 
 const SLUG_ALAT_BAHAN = "alat-dan-bahan";
 const MAX_UKURAN_FOTO = 2 * 1024 * 1024; // 2 MB
@@ -59,8 +147,37 @@ function samaArray(a, b) {
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
+export function sanitizeHarga(value) {
+  if (value === null || value === undefined) return "";
+  const digits = String(value).replace(/\D/g, "");
+  if (!digits) return "";
+  const parsed = Number.parseInt(digits, 10);
+  if (!Number.isFinite(parsed) || parsed < 0) return "";
+  return String(Math.min(parsed, MAX_INT));
+}
+
+export function normalizeRentangHarga(minRaw, maxRaw) {
+  const minHarga = sanitizeHarga(minRaw);
+  const maxHarga = sanitizeHarga(maxRaw);
+
+  if (minHarga && maxHarga && Number(minHarga) > Number(maxHarga)) {
+    return { minHarga: maxHarga, maxHarga: minHarga };
+  }
+  return { minHarga, maxHarga };
+}
+
 export function isAlatBahan(kategori) {
   return kategori?.slug === SLUG_ALAT_BAHAN;
+}
+
+export function labelUrutan(sort = DEFAULT_SORT) {
+  return OPSI_URUTKAN.find((item) => item.value === sort)?.label ?? "Terbaru";
+}
+
+export function orderByProduk(sort = DEFAULT_SORT) {
+  return Object.hasOwn(ORDER_BY_PRODUK, sort)
+    ? ORDER_BY_PRODUK[sort]
+    : ORDER_BY_PRODUK[DEFAULT_SORT];
 }
 
 export function ambilFilter(searchParams = {}) {
@@ -69,22 +186,84 @@ export function ambilFilter(searchParams = {}) {
     MAX_CARI,
   );
   const kategori = ambilStringParam(searchParams?.kategori).trim();
+
   const statusMentah = ambilStringParam(searchParams?.status).trim();
   const status =
     statusMentah === "aktif" || statusMentah === "nonaktif" ? statusMentah : "";
+
+  const stokMentah = ambilStringParam(searchParams?.stok).trim();
+  const stok = STOK_VALID.has(stokMentah) ? stokMentah : "";
+
+  const handmadeMentah = ambilStringParam(searchParams?.handmade).trim();
+  const handmade =
+    handmadeMentah === "true" || handmadeMentah === "false"
+      ? handmadeMentah
+      : "";
+
+  const bisaCustom =
+    ambilStringParam(searchParams?.bisaCustom).trim() === "true" ? "true" : "";
+  const po = ambilStringParam(searchParams?.po).trim() === "true" ? "true" : "";
+
+  const { minHarga, maxHarga } = normalizeRentangHarga(
+    ambilStringParam(searchParams?.minHarga),
+    ambilStringParam(searchParams?.maxHarga),
+  );
+
+  const sortMentah = ambilStringParam(searchParams?.sort).trim();
+  const sort = SORT_VALID.has(sortMentah) ? sortMentah : DEFAULT_SORT;
 
   const pageMentah = ambilStringParam(searchParams?.page).trim();
   const angkaPage = /^\d+$/.test(pageMentah) ? Number(pageMentah) : 1;
   const page = angkaPage >= 1 ? Math.min(angkaPage, MAX_PAGE) : 1;
 
-  return { cari, kategori, status, page };
+  return {
+    cari,
+    kategori,
+    status,
+    stok,
+    handmade,
+    bisaCustom,
+    po,
+    minHarga,
+    maxHarga,
+    sort,
+    page,
+  };
 }
 
-export function whereProduk({ cari = "", kategori = "", status = "" } = {}) {
+export function whereProduk({
+  cari = "",
+  kategori = "",
+  status = "",
+  stok = "",
+  handmade = "",
+  bisaCustom = "",
+  po = "",
+  minHarga = "",
+  maxHarga = "",
+} = {}) {
   const where = {};
 
   if (status === "aktif") where.isAktif = true;
   if (status === "nonaktif") where.isAktif = false;
+
+  if (stok === "tersedia") where.stok = { gt: 0 };
+  if (stok === "menipis") where.stok = { gte: 1, lte: BATAS_STOK_MENIPIS };
+  if (stok === "habis") where.stok = 0;
+
+  if (handmade === "true") where.isHandmade = true;
+  if (handmade === "false") where.isHandmade = false;
+
+  if (bisaCustom === "true") where.bisaCustom = true;
+  if (po === "true") where.estimasiHariPo = { not: null };
+
+  const rentang = normalizeRentangHarga(minHarga, maxHarga);
+  if (rentang.minHarga || rentang.maxHarga) {
+    where.harga = {
+      ...(rentang.minHarga && { gte: Number(rentang.minHarga) }),
+      ...(rentang.maxHarga && { lte: Number(rentang.maxHarga) }),
+    };
+  }
 
   const keyword = typeof cari === "string" ? rapikanSpasi(cari) : "";
   if (keyword) {
@@ -104,19 +283,93 @@ export function hrefProduk({
   cari = "",
   kategori = "",
   status = "",
+  stok = "",
+  handmade = "",
+  bisaCustom = "",
+  po = "",
+  minHarga = "",
+  maxHarga = "",
+  sort = DEFAULT_SORT,
   page = 1,
 } = {}) {
   const params = new URLSearchParams();
   const keyword = typeof cari === "string" ? rapikanSpasi(cari) : "";
   const slug = typeof kategori === "string" ? kategori.trim() : "";
+  const rentang = normalizeRentangHarga(minHarga, maxHarga);
 
   if (keyword) params.set("cari", keyword);
   if (slug) params.set("kategori", slug);
   if (status === "aktif" || status === "nonaktif") params.set("status", status);
+  if (STOK_VALID.has(stok)) params.set("stok", stok);
+  if (handmade === "true" || handmade === "false") {
+    params.set("handmade", handmade);
+  }
+  if (bisaCustom === "true") params.set("bisaCustom", "true");
+  if (po === "true") params.set("po", "true");
+  if (rentang.minHarga) params.set("minHarga", rentang.minHarga);
+  if (rentang.maxHarga) params.set("maxHarga", rentang.maxHarga);
+  if (SORT_VALID.has(sort) && sort !== DEFAULT_SORT) params.set("sort", sort);
   if (page > 1) params.set("page", String(page));
 
   const query = params.toString();
   return query ? `/dashboard/produk?${query}` : "/dashboard/produk";
+}
+
+// Menghitung jumlah kelompok filter aktif di dalam Filter Bottom Sheet (di luar cari/sort/page)
+export function hitungFilterAktif(filter = {}) {
+  let count = 0;
+  if (filter.kategori) count += 1;
+  if (filter.status === "aktif" || filter.status === "nonaktif") count += 1;
+  if (STOK_VALID.has(filter.stok)) count += 1;
+  if (filter.handmade === "true" || filter.handmade === "false") count += 1;
+  if (filter.bisaCustom === "true") count += 1;
+  if (filter.po === "true") count += 1;
+  if (filter.minHarga || filter.maxHarga) count += 1;
+  return count;
+}
+
+export function adaFilterProduk(filter = {}) {
+  return Boolean(filter?.cari || hitungFilterAktif(filter) > 0);
+}
+
+// Menghitung "Tampilkan X produk" di Filter Bottom Sheet (mirroring whereProduk)
+export function hitungProdukCocok(indexProduk, filter = {}) {
+  if (!Array.isArray(indexProduk)) return null;
+
+  const { minHarga, maxHarga } = normalizeRentangHarga(
+    filter.minHarga,
+    filter.maxHarga,
+  );
+  const minNum = minHarga ? Number(minHarga) : null;
+  const maxNum = maxHarga ? Number(maxHarga) : null;
+
+  let total = 0;
+  for (const item of indexProduk) {
+    const slug = item.kategoriSlug ?? item.kategori?.slug ?? "";
+    const jumlahStok = Number(item.stok ?? 0);
+    const harga = Number(item.harga ?? 0);
+
+    if (filter.kategori && slug !== filter.kategori) continue;
+    if (filter.status === "aktif" && !item.isAktif) continue;
+    if (filter.status === "nonaktif" && item.isAktif) continue;
+    if (filter.stok === "tersedia" && jumlahStok <= 0) continue;
+    if (
+      filter.stok === "menipis" &&
+      (jumlahStok < 1 || jumlahStok > BATAS_STOK_MENIPIS)
+    ) {
+      continue;
+    }
+    if (filter.stok === "habis" && jumlahStok !== 0) continue;
+    if (filter.handmade === "true" && !item.isHandmade) continue;
+    if (filter.handmade === "false" && item.isHandmade) continue;
+    if (filter.bisaCustom === "true" && !item.bisaCustom) continue;
+    if (filter.po === "true" && item.estimasiHariPo == null) continue;
+    if (minNum !== null && harga < minNum) continue;
+    if (maxNum !== null && harga > maxNum) continue;
+    total += 1;
+  }
+
+  return total;
 }
 
 export function bisaNextImage(url) {
@@ -151,7 +404,7 @@ export function infoStok(stok) {
       className: "bg-danger-tint font-medium text-danger",
     };
   }
-  if (jumlah <= 3) {
+  if (jumlah <= BATAS_STOK_MENIPIS) {
     return {
       label: `Sisa ${jumlah}`,
       className: "bg-warning-bg font-medium text-warning-text",

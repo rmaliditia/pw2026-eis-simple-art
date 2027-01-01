@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
   ClipboardList,
@@ -27,7 +27,6 @@ const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 
 function AdminAccountFooter({ namaAdmin, onNavigasi }) {
-  const router = useRouter();
   const [memproses, setMemproses] = useState(false);
   const [gagal, setGagal] = useState(false);
 
@@ -41,8 +40,8 @@ function AdminAccountFooter({ namaAdmin, onNavigasi }) {
         throw new Error(result.error.message || "Gagal keluar");
       }
       onNavigasi?.();
-      router.replace("/");
-      router.refresh();
+      // Muat ulang penuh agar cache halaman admin ikut dibuang.
+      window.location.assign("/");
     } catch {
       setMemproses(false);
       setGagal(true);
@@ -111,9 +110,6 @@ export function AdminSidebarContent({
         >
           Ei&apos;s Simple Art
         </Link>
-        <span className="text-xs leading-none font-medium text-muted-foreground">
-          Admin
-        </span>
       </div>
 
       <nav aria-label="Menu admin" className="p-3">

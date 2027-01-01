@@ -122,7 +122,9 @@ export default function ShippingAddressForm({
               }
               className="min-h-11 w-full rounded-lg border-border-control bg-surface px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
-              <SelectValue placeholder="Pilih Provinsi" />
+              <SelectValue placeholder="Pilih Provinsi">
+                {formValues.provinsi || undefined}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent className="max-h-72 rounded-lg border border-border-warm bg-surface">
               {provinsiList.map((prov) => (
@@ -170,7 +172,9 @@ export default function ShippingAddressForm({
                       ? "Memuat kota/kabupaten..."
                       : "Pilih Kota / Kabupaten"
                 }
-              />
+              >
+                {formValues.kota || undefined}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent className="max-h-72 rounded-lg border border-border-warm bg-surface">
               {kotaList.map((item) => (

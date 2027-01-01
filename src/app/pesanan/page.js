@@ -1,4 +1,3 @@
-import TransactionStepper from "@/components/transaksi/TransactionStepper";
 import PesananClient from "@/components/pesanan/PesananClient";
 import { prisma } from "@/lib/prisma";
 import { requirePageAuth } from "@/lib/session";
@@ -64,7 +63,6 @@ export default async function PesananPage() {
             Anda.
           </p>
         </div>
-        <TransactionStepper activeStep={4} allowBackNavigation={false} />
       </div>
 
       <section

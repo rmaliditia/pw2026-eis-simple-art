@@ -6,9 +6,6 @@ export default function PesananLoading() {
           <div className="h-7 w-40 animate-pulse rounded-lg bg-border-warm/70" />
           <div className="h-4 w-72 max-w-full animate-pulse rounded bg-border-warm/50" />
         </div>
-        <div className="border-t border-border-warm px-4 py-3">
-          <div className="mx-auto h-8 max-w-4xl animate-pulse rounded-lg bg-border-warm/60" />
-        </div>
       </div>
 
       <div className="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-5 sm:px-6 lg:px-8">

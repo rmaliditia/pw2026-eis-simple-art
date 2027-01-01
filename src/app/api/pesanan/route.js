@@ -210,6 +210,12 @@ async function createMidtransSnapTransaction(pesanan, user) {
     throw new Error("Ketidaksesuaian kalkulasi gross_amount Midtrans.");
   }
 
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.BETTER_AUTH_URL ||
+    "http://localhost:3000"
+  ).replace(/\/+$/, "");
+
   const body = {
     transaction_details: {
       order_id: pesanan.kodePesanan,
@@ -226,6 +232,11 @@ async function createMidtransSnapTransaction(pesanan, user) {
         address: truncateText(pesanan.alamatLengkap, 200),
         city: truncateText(pesanan.kota, 50),
         country_code: "IDN",
+      },
+    },
+    callbacks: {
+      callbacks: {
+        finish: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/pesanan?kode=${kodePesanan}`,
       },
     },
     expiry: {

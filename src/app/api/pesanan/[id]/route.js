@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isAdmin, requireAuth, verifyOwnership } from "@/lib/session";
+import { kirimEmailStatusPesanan } from "@/lib/email";
 
 const BATAS_BAYAR_MS = 24 * 60 * 60 * 1000;
 
@@ -195,8 +196,8 @@ async function syncSingleExpiredOrderIfNeeded(pesanan) {
       (txStatus === "capture" && fraudStatus === "accept"));
 
   if (isPaid) {
-    await prisma.$transaction(async (tx) => {
-      await tx.pesanan.updateMany({
+    const updatedCount = await prisma.$transaction(async (tx) => {
+      const updated = await tx.pesanan.updateMany({
         where: { id: pesanan.id, status: "MENUNGGU_PEMBAYARAN" },
         data: {
           status: "LUNAS",
@@ -207,12 +208,26 @@ async function syncSingleExpiredOrderIfNeeded(pesanan) {
             statusRes.data?.transaction_id || pesanan.midtransTransactionId,
         },
       });
+      return updated.count;
     });
 
-    return prisma.pesanan.findUnique({
+    const refreshedPesanan = await prisma.pesanan.findUnique({
       where: { id: pesanan.id },
       select: pesananDetailSelect,
     });
+
+    if (updatedCount > 0 && refreshedPesanan) {
+      try {
+        await kirimEmailStatusPesanan(refreshedPesanan, "LUNAS");
+      } catch (emailErr) {
+        console.error(
+          "Gagal mengirim email LUNAS saat sinkronisasi detail pesanan (non-blocking):",
+          emailErr,
+        );
+      }
+    }
+
+    return refreshedPesanan;
   }
 
   const isExpired =
@@ -246,66 +261,6 @@ async function syncSingleExpiredOrderIfNeeded(pesanan) {
   }
 
   return pesanan;
-}
-
-/**
- * Kirim email notifikasi status pesanan via Resend (non-blocking).
- */
-async function sendOrderStatusEmail(pesanan, nextStatus) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const recipientEmail = pesanan?.user?.email;
-  if (!apiKey || !recipientEmail) return;
-
-  const fromEmail =
-    process.env.RESEND_FROM_EMAIL || "Ei's Simple Art <onboarding@resend.dev>";
-
-  let subject = "";
-  let html = "";
-
-  if (nextStatus === "DIKEMAS") {
-    subject = `Pesanan ${pesanan.kodePesanan} Sedang Dikemas — Ei's Simple Art`;
-    html = `
-      <p>Halo ${pesanan.namaPenerima},</p>
-      <p>Pesanan Anda dengan kode <strong>${pesanan.kodePesanan}</strong> saat ini sedang kami kemas/kerjakan.</p>
-      <p>Kami akan mengirimkan informasi kurir dan nomor resi begitu paket dikirim.</p>
-      <p>Terima kasih telah berbelanja di Ei's Simple Art.</p>
-    `;
-  } else if (nextStatus === "DIKIRIM") {
-    subject = `Pesanan ${pesanan.kodePesanan} Telah Dikirim — Ei's Simple Art`;
-    html = `
-      <p>Halo ${pesanan.namaPenerima},</p>
-      <p>Pesanan Anda dengan kode <strong>${pesanan.kodePesanan}</strong> telah dikirim!</p>
-      <p><strong>Kurir:</strong> ${pesanan.kurir}<br />
-      <strong>Nomor Resi:</strong> ${pesanan.nomorResi}</p>
-      <p>Setelah paket diterima, mohon konfirmasi melalui tombol <em>Pesanan Diterima</em> di halaman Pesanan Anda.</p>
-      <p>Terima kasih telah berbelanja di Ei's Simple Art.</p>
-    `;
-  } else {
-    return;
-  }
-
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [recipientEmail],
-        subject,
-        html,
-      }),
-    });
-
-    if (!res.ok) {
-      const errBody = await res.text().catch(() => "");
-      console.error("Resend email gagal:", res.status, errBody);
-    }
-  } catch (err) {
-    console.error("Resend fetch error (non-blocking):", err);
-  }
 }
 
 export async function GET(request, context) {
@@ -518,7 +473,11 @@ export async function PATCH(request, context) {
         select: pesananDetailSelect,
       });
 
-      await sendOrderStatusEmail(packedPesanan, "DIKEMAS");
+      try {
+        await kirimEmailStatusPesanan(packedPesanan, "DIKEMAS");
+      } catch (emailErr) {
+        console.error("Gagal mengirim email DIKEMAS (non-blocking):", emailErr);
+      }
 
       return NextResponse.json(
         {
@@ -573,7 +532,11 @@ export async function PATCH(request, context) {
         select: pesananDetailSelect,
       });
 
-      await sendOrderStatusEmail(shippedPesanan, "DIKIRIM");
+      try {
+        await kirimEmailStatusPesanan(shippedPesanan, "DIKIRIM");
+      } catch (emailErr) {
+        console.error("Gagal mengirim email DIKIRIM (non-blocking):", emailErr);
+      }
 
       return NextResponse.json(
         {

@@ -1,16 +1,33 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { isAdmin, requireAuth, verifyOwnership } from "@/lib/session";
-import { kirimEmailStatusPesanan } from "@/lib/email";
+import { isAdmin, requireAuth } from "@/lib/session";
 
+const VALID_STATUS_PESANAN = new Set([
+  "MENUNGGU_PEMBAYARAN",
+  "LUNAS",
+  "DIKEMAS",
+  "DIKIRIM",
+  "SELESAI",
+  "DIBATALKAN",
+  "KADALUARSA",
+]);
+
+const KODE_PROVINSI_REGEX = /^[A-Z0-9_-]{1,20}$/;
+const NO_HP_REGEX = /^[0-9+\-\s()]{8,20}$/;
 const BATAS_BAYAR_MS = 24 * 60 * 60 * 1000;
+const MAX_KERANJANG_ITEMS = 100;
+const MAX_CREATE_RETRIES = 3;
 
 const isMidtransProd = process.env.MIDTRANS_IS_PRODUCTION === "true";
+const MIDTRANS_SNAP_URL = isMidtransProd
+  ? "https://app.midtrans.com/snap/v1/transactions"
+  : "https://app.sandbox.midtrans.com/snap/v1/transactions";
 const MIDTRANS_API_URL = isMidtransProd
   ? "https://api.midtrans.com/v2"
   : "https://api.sandbox.midtrans.com/v2";
 
-const pesananDetailSelect = {
+const pesananSelect = {
   id: true,
   kodePesanan: true,
   userId: true,
@@ -39,14 +56,6 @@ const pesananDetailSelect = {
   completedAt: true,
   createdAt: true,
   updatedAt: true,
-  user: {
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      phone: true,
-    },
-  },
   tarifOngkir: {
     select: {
       id: true,
@@ -87,7 +96,16 @@ function getMidtransAuthHeader() {
   return `Basic ${Buffer.from(`${serverKey}:`).toString("base64")}`;
 }
 
-async function fetchMidtransStatus(kodePesanan) {
+function generateKodePesanan() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const rand = crypto.randomBytes(3).toString("hex").toUpperCase();
+  return `ESA-${y}${m}${d}-${rand}`;
+}
+
+async function fetchMidtransTransactionStatus(kodePesanan) {
   const authHeader = getMidtransAuthHeader();
   if (!authHeader) return { skipped: true };
 
@@ -104,11 +122,18 @@ async function fetchMidtransStatus(kodePesanan) {
       },
     );
 
-    if (res.status === 404) return { found: false };
+    if (res.status === 404) {
+      return { found: false };
+    }
 
     const data = await res.json().catch(() => null);
-    if (data?.status_code === "404") return { found: false };
-    if (!res.ok || !data) return { error: true };
+    if (data?.status_code === "404") {
+      return { found: false };
+    }
+
+    if (!res.ok || !data) {
+      return { error: true };
+    }
 
     return { found: true, data };
   } catch {
@@ -116,218 +141,192 @@ async function fetchMidtransStatus(kodePesanan) {
   }
 }
 
-async function expireMidtransTransaction(kodePesanan) {
-  const authHeader = getMidtransAuthHeader();
-  if (!authHeader) {
-    throw new AppApiError(
-      "Konfigurasi pembayaran Midtrans belum tersedia.",
-      500,
-    );
-  }
+/**
+ * Sinkronisasi pesanan MENUNGGU_PEMBAYARAN yang sudah lewat 24 jam
+ * ke Midtrans Get Status API:
+ * - settlement / capture(accept) -> LUNAS
+ * - expire / cancel / deny / tidak ditemukan -> KADALUARSA + restock atomik
+ */
+async function syncExpiredPendingOrders(scopeWhere = {}) {
+  if (!getMidtransAuthHeader()) return;
 
-  // 1. Cek status terkini di Midtrans sebelum membatalkan
-  const statusRes = await fetchMidtransStatus(kodePesanan);
-  if (statusRes.error) {
-    throw new AppApiError(
-      "Gagal memeriksa status transaksi ke Midtrans. Silakan coba lagi.",
-      502,
-    );
-  }
+  const cutoff = new Date(Date.now() - BATAS_BAYAR_MS);
+  const expiredCandidates = await prisma.pesanan.findMany({
+    where: {
+      ...scopeWhere,
+      status: "MENUNGGU_PEMBAYARAN",
+      createdAt: { lt: cutoff },
+    },
+    select: {
+      id: true,
+      kodePesanan: true,
+      stokDikurangi: true,
+      metodePembayaran: true,
+      midtransTransactionId: true,
+      detailPesanan: {
+        select: {
+          produkId: true,
+          jumlah: true,
+        },
+      },
+    },
+    take: 20,
+    orderBy: { createdAt: "asc" },
+  });
 
-  if (statusRes.found) {
+  for (const order of expiredCandidates) {
+    const statusRes = await fetchMidtransTransactionStatus(order.kodePesanan);
+    if (statusRes.skipped || statusRes.error) continue;
+
     const txStatus = statusRes.data?.transaction_status;
     const fraudStatus = statusRes.data?.fraud_status;
-    const isAlreadyPaid =
-      txStatus === "settlement" ||
-      (txStatus === "capture" && fraudStatus === "accept");
 
-    if (isAlreadyPaid) {
-      throw new AppApiError(
-        "Pesanan sudah dibayar di Midtrans sehingga tidak dapat dibatalkan.",
-        400,
-      );
-    }
+    const isPaid =
+      statusRes.found &&
+      (txStatus === "settlement" ||
+        (txStatus === "capture" && fraudStatus === "accept"));
 
-    // Jika masih pending, expire transaksinya di Midtrans
-    if (txStatus === "pending") {
-      const expireRes = await fetch(
-        `${MIDTRANS_API_URL}/${encodeURIComponent(kodePesanan)}/expire`,
-        {
-          method: "POST",
-          headers: {
-            Accept: "application/json",
-            Authorization: authHeader,
+    if (isPaid) {
+      await prisma.$transaction(async (tx) => {
+        await tx.pesanan.updateMany({
+          where: { id: order.id, status: "MENUNGGU_PEMBAYARAN" },
+          data: {
+            status: "LUNAS",
+            paidAt: new Date(),
+            metodePembayaran:
+              statusRes.data?.payment_type || order.metodePembayaran,
+            midtransTransactionId:
+              statusRes.data?.transaction_id || order.midtransTransactionId,
           },
-          cache: "no-store",
-        },
-      );
-
-      const expireData = await expireRes.json().catch(() => null);
-      if (
-        !expireRes.ok &&
-        expireRes.status !== 404 &&
-        expireData?.status_code !== "404"
-      ) {
-        // 412 biasanya berarti status transaksi tidak bisa di-expire (mis. baru settlement)
-        throw new AppApiError(
-          expireData?.status_message ||
-            "Gagal mengakhiri transaksi di Midtrans.",
-          400,
-        );
-      }
-    }
-  }
-}
-
-async function syncSingleExpiredOrderIfNeeded(pesanan) {
-  if (pesanan.status !== "MENUNGGU_PEMBAYARAN") return pesanan;
-  if (Date.now() - new Date(pesanan.createdAt).getTime() <= BATAS_BAYAR_MS) {
-    return pesanan;
-  }
-
-  const statusRes = await fetchMidtransStatus(pesanan.kodePesanan);
-  if (statusRes.skipped || statusRes.error) return pesanan;
-
-  const txStatus = statusRes.data?.transaction_status;
-  const fraudStatus = statusRes.data?.fraud_status;
-  const isPaid =
-    statusRes.found &&
-    (txStatus === "settlement" ||
-      (txStatus === "capture" && fraudStatus === "accept"));
-
-  if (isPaid) {
-    const updatedCount = await prisma.$transaction(async (tx) => {
-      const updated = await tx.pesanan.updateMany({
-        where: { id: pesanan.id, status: "MENUNGGU_PEMBAYARAN" },
-        data: {
-          status: "LUNAS",
-          paidAt: new Date(),
-          metodePembayaran:
-            statusRes.data?.payment_type || pesanan.metodePembayaran,
-          midtransTransactionId:
-            statusRes.data?.transaction_id || pesanan.midtransTransactionId,
-        },
+        });
       });
-      return updated.count;
-    });
-
-    const refreshedPesanan = await prisma.pesanan.findUnique({
-      where: { id: pesanan.id },
-      select: pesananDetailSelect,
-    });
-
-    if (updatedCount > 0 && refreshedPesanan) {
-      try {
-        await kirimEmailStatusPesanan(refreshedPesanan, "LUNAS");
-      } catch (emailErr) {
-        console.error(
-          "Gagal mengirim email LUNAS saat sinkronisasi detail pesanan (non-blocking):",
-          emailErr,
-        );
-      }
+      continue;
     }
 
-    return refreshedPesanan;
-  }
+    const isExpiredOrCanceled =
+      !statusRes.found || ["expire", "cancel", "deny"].includes(txStatus);
 
-  const isExpired =
-    !statusRes.found || ["expire", "cancel", "deny"].includes(txStatus);
+    if (isExpiredOrCanceled) {
+      await prisma.$transaction(async (tx) => {
+        const updated = await tx.pesanan.updateMany({
+          where: { id: order.id, status: "MENUNGGU_PEMBAYARAN" },
+          data: {
+            status: "KADALUARSA",
+            stokDikurangi: false,
+          },
+        });
 
-  if (isExpired) {
-    await prisma.$transaction(async (tx) => {
-      const updated = await tx.pesanan.updateMany({
-        where: { id: pesanan.id, status: "MENUNGGU_PEMBAYARAN" },
-        data: {
-          status: "KADALUARSA",
-          stokDikurangi: false,
-        },
-      });
-
-      if (updated.count > 0 && pesanan.stokDikurangi) {
-        for (const detail of pesanan.detailPesanan) {
-          if (!detail.produkId) continue;
-          await tx.produk.updateMany({
-            where: { id: detail.produkId },
-            data: { stok: { increment: detail.jumlah } },
-          });
+        if (updated.count > 0 && order.stokDikurangi) {
+          for (const detail of order.detailPesanan) {
+            if (!detail.produkId) continue;
+            await tx.produk.updateMany({
+              where: { id: detail.produkId },
+              data: { stok: { increment: detail.jumlah } },
+            });
+          }
         }
-      }
-    });
-
-    return prisma.pesanan.findUnique({
-      where: { id: pesanan.id },
-      select: pesananDetailSelect,
-    });
+      });
+    }
   }
-
-  return pesanan;
 }
 
-export async function GET(request, context) {
+export async function GET(request) {
   try {
     const { session, error } = await requireAuth(request);
     if (error) return error;
 
-    const { id } = await context.params;
-    const pesananId = typeof id === "string" ? id.trim() : "";
-    if (!pesananId) {
+    const admin = isAdmin(session.user);
+    const searchParams = request.nextUrl.searchParams;
+
+    const cari = (searchParams.get("cari") || "").trim();
+    const rawStatus = (searchParams.get("status") || "").trim().toUpperCase();
+
+    if (rawStatus && !VALID_STATUS_PESANAN.has(rawStatus)) {
       return NextResponse.json(
-        { error: "ID pesanan tidak valid." },
+        {
+          error: "Status pesanan tidak valid.",
+          details: { status: "Nilai status pesanan tidak dikenali" },
+        },
         { status: 400 },
       );
     }
 
-    let pesanan = await prisma.pesanan.findUnique({
-      where: { id: pesananId },
-      select: pesananDetailSelect,
-    });
+    const rawPage = Number.parseInt(searchParams.get("page") || "1", 10);
+    const rawLimit = Number.parseInt(searchParams.get("limit") || "10", 10);
+    const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+    const limit =
+      Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 50) : 10;
 
-    if (!pesanan) {
-      return NextResponse.json(
-        { error: "Pesanan tidak ditemukan." },
-        { status: 404 },
-      );
-    }
-
-    const forbidden = verifyOwnership(session.user, pesanan.userId, {
-      allowAdmin: true,
-      message: "Akses ditolak. Pesanan ini bukan milikmu.",
-    });
-    if (forbidden) return forbidden;
-
+    // Sinkronisasi pesanan kedaluwarsa 24 jam sebelum membaca daftar
     try {
-      pesanan = await syncSingleExpiredOrderIfNeeded(pesanan);
+      await syncExpiredPendingOrders(admin ? {} : { userId: session.user.id });
     } catch (syncError) {
-      console.error("Sinkronisasi detail pesanan gagal:", syncError);
+      console.error("Sinkronisasi pesanan kedaluwarsa gagal:", syncError);
     }
+
+    const where = {};
+    if (!admin) {
+      where.userId = session.user.id;
+    }
+    if (rawStatus) {
+      where.status = rawStatus;
+    }
+    if (cari) {
+      where.OR = [
+        { kodePesanan: { contains: cari, mode: "insensitive" } },
+        { namaPenerima: { contains: cari, mode: "insensitive" } },
+      ];
+    }
+
+    const [total, items] = await Promise.all([
+      prisma.pesanan.count({ where }),
+      prisma.pesanan.findMany({
+        where,
+        select: admin
+          ? {
+              ...pesananSelect,
+              user: {
+                select: { id: true, name: true, email: true, phone: true },
+              },
+            }
+          : pesananSelect,
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
 
     return NextResponse.json(
       {
-        data: pesanan,
-        message: "Detail pesanan berhasil dimuat",
+        data: items,
+        meta: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit),
+        },
       },
       { status: 200 },
     );
   } catch (error) {
-    console.error("GET /api/pesanan/[id] error:", error);
+    console.error("GET /api/pesanan error:", error);
     return NextResponse.json(
-      { error: "Gagal memuat detail pesanan." },
+      { error: "Gagal memuat daftar pesanan." },
       { status: 500 },
     );
   }
 }
 
-export async function PATCH(request, context) {
+export async function POST(request) {
   try {
     const { session, error } = await requireAuth(request);
     if (error) return error;
 
-    const { id } = await context.params;
-    const pesananId = typeof id === "string" ? id.trim() : "";
-    if (!pesananId) {
+    const midtransAuth = getMidtransAuthHeader();
+    if (!midtransAuth) {
       return NextResponse.json(
-        { error: "ID pesanan tidak valid." },
-        { status: 400 },
+        { error: "Konfigurasi pembayaran Midtrans belum tersedia." },
+        { status: 500 },
       );
     }
 
@@ -341,258 +340,438 @@ export async function PATCH(request, context) {
       );
     }
 
-    const { status: rawStatus, kurir, nomorResi } = body || {};
-    const nextStatus =
-      typeof rawStatus === "string" ? rawStatus.trim().toUpperCase() : "";
+    const {
+      keranjangItemIds,
+      namaPenerima,
+      noHpPenerima,
+      kodeProvinsi,
+      provinsi,
+      kodeKota,
+      kota,
+      alamatLengkap,
+      catatanPembeli = "",
+    } = body || {};
 
-    if (!nextStatus) {
+    const details = {};
+
+    if (!Array.isArray(keranjangItemIds) || keranjangItemIds.length === 0) {
+      details.keranjangItemIds =
+        "Pilih minimal 1 item keranjang untuk checkout";
+    }
+
+    const normalizedItemIds = Array.isArray(keranjangItemIds)
+      ? Array.from(
+          new Set(
+            keranjangItemIds
+              .filter((id) => typeof id === "string")
+              .map((id) => id.trim())
+              .filter(Boolean),
+          ),
+        )
+      : [];
+
+    if (
+      normalizedItemIds.length === 0 ||
+      normalizedItemIds.length > MAX_KERANJANG_ITEMS
+    ) {
+      details.keranjangItemIds =
+        details.keranjangItemIds ||
+        `Maksimal ${MAX_KERANJANG_ITEMS} item valid dalam satu pesanan`;
+    }
+
+    const cleanNama =
+      typeof namaPenerima === "string" ? namaPenerima.trim() : "";
+    if (!cleanNama || cleanNama.length > 100) {
+      details.namaPenerima =
+        "Nama penerima wajib diisi (maksimal 100 karakter)";
+    }
+
+    const cleanNoHp =
+      typeof noHpPenerima === "string" ? noHpPenerima.trim() : "";
+    if (!cleanNoHp || !NO_HP_REGEX.test(cleanNoHp)) {
+      details.noHpPenerima = "Nomor HP penerima tidak valid (8-20 karakter)";
+    }
+
+    const cleanKodeProvinsi =
+      typeof kodeProvinsi === "string" ? kodeProvinsi.trim().toUpperCase() : "";
+    if (!cleanKodeProvinsi || !KODE_PROVINSI_REGEX.test(cleanKodeProvinsi)) {
+      details.kodeProvinsi = "Kode provinsi tidak valid";
+    }
+
+    const cleanProvinsi = typeof provinsi === "string" ? provinsi.trim() : "";
+    if (!cleanProvinsi || cleanProvinsi.length > 100) {
+      details.provinsi = "Nama provinsi wajib diisi";
+    }
+
+    const cleanKodeKota = typeof kodeKota === "string" ? kodeKota.trim() : "";
+    if (!cleanKodeKota || cleanKodeKota.length > 20) {
+      details.kodeKota = "Kode kota/kabupaten wajib diisi";
+    }
+
+    const cleanKota = typeof kota === "string" ? kota.trim() : "";
+    if (!cleanKota || cleanKota.length > 100) {
+      details.kota = "Nama kota/kabupaten wajib diisi";
+    }
+
+    const cleanAlamat =
+      typeof alamatLengkap === "string" ? alamatLengkap.trim() : "";
+    if (cleanAlamat.length < 5 || cleanAlamat.length > 500) {
+      details.alamatLengkap = "Alamat lengkap wajib diisi (5-500 karakter)";
+    }
+
+    if (catatanPembeli !== null && typeof catatanPembeli !== "string") {
+      details.catatanPembeli = "Catatan pembeli harus berupa teks";
+    }
+    const cleanCatatan =
+      typeof catatanPembeli === "string" ? catatanPembeli.trim() : "";
+    if (cleanCatatan.length > 500) {
+      details.catatanPembeli = "Catatan pembeli maksimal 500 karakter";
+    }
+
+    if (Object.keys(details).length > 0) {
       return NextResponse.json(
         {
-          error: "Status pesanan tujuan wajib diisi.",
-          details: { status: "Status baru wajib diisi" },
+          error: "Data checkout belum lengkap atau tidak valid.",
+          details,
         },
         { status: 400 },
       );
     }
 
-    const pesanan = await prisma.pesanan.findUnique({
-      where: { id: pesananId },
-      select: pesananDetailSelect,
+    // Sinkronkan pesanan kedaluwarsa milik user terlebih dahulu agar stok yang menggantung kembali tersedia
+    try {
+      await syncExpiredPendingOrders({ userId: session.user.id });
+    } catch (syncError) {
+      console.error("Sinkronisasi pesanan user gagal:", syncError);
+    }
+
+    const keranjangItems = await prisma.keranjangItem.findMany({
+      where: { id: { in: normalizedItemIds } },
+      select: {
+        id: true,
+        userId: true,
+        produkId: true,
+        jumlah: true,
+        pilihanWarna: true,
+        catatanCustom: true,
+        produk: {
+          select: {
+            id: true,
+            nama: true,
+            harga: true,
+            stok: true,
+            gambarUrl: true,
+            isHandmade: true,
+            bisaCustom: true,
+            isAktif: true,
+          },
+        },
+      },
     });
 
-    if (!pesanan) {
+    if (keranjangItems.length !== normalizedItemIds.length) {
       return NextResponse.json(
-        { error: "Pesanan tidak ditemukan." },
+        { error: "Sebagian atau seluruh item keranjang tidak ditemukan." },
         { status: 404 },
       );
     }
 
-    const forbidden = verifyOwnership(session.user, pesanan.userId, {
-      allowAdmin: true,
-      message: "Akses ditolak. Pesanan ini bukan milikmu.",
-    });
-    if (forbidden) return forbidden;
-
-    const admin = isAdmin(session.user);
-
-    // Larang perubahan manual ke LUNAS atau KADALUARSA
-    if (nextStatus === "LUNAS" || nextStatus === "KADALUARSA") {
+    const hasForeignItem = keranjangItems.some(
+      (item) => item.userId !== session.user.id,
+    );
+    if (hasForeignItem) {
       return NextResponse.json(
         {
-          error:
-            "Status LUNAS dan KADALUARSA hanya dapat diperbarui oleh sistem melalui Midtrans.",
+          error: "Akses ditolak. Terdapat item keranjang yang bukan milikmu.",
         },
+        { status: 403 },
+      );
+    }
+
+    // Hitung total qty per produk (mengantisipasi beberapa varian warna/custom dari produk sama)
+    const qtyPerProduk = new Map();
+    for (const item of keranjangItems) {
+      if (!item.produk || !item.produk.isAktif) {
+        return NextResponse.json(
+          {
+            error: `Produk "${item.produk?.nama || "pilihan"}" sedang tidak tersedia.`,
+          },
+          { status: 400 },
+        );
+      }
+
+      if (!Number.isInteger(item.jumlah) || item.jumlah < 1) {
+        return NextResponse.json(
+          { error: `Jumlah item "${item.produk.nama}" tidak valid.` },
+          { status: 400 },
+        );
+      }
+
+      const nextQty = (qtyPerProduk.get(item.produkId) || 0) + item.jumlah;
+      qtyPerProduk.set(item.produkId, nextQty);
+
+      if (nextQty > item.produk.stok) {
+        return NextResponse.json(
+          {
+            error: `Stok "${item.produk.nama}" tidak mencukupi (tersisa ${item.produk.stok} pcs).`,
+          },
+          { status: 400 },
+        );
+      }
+    }
+
+    // Kalkulasi tarif ongkir di server (sama dengan GET /api/ongkir + fallback DEFAULT)
+    let tarif = await prisma.tarifOngkir.findUnique({
+      where: { kodeProvinsi: cleanKodeProvinsi },
+      select: {
+        id: true,
+        kodeProvinsi: true,
+        namaProvinsi: true,
+        tarifFlat: true,
+      },
+    });
+
+    if (!tarif && cleanKodeProvinsi !== "DEFAULT") {
+      tarif = await prisma.tarifOngkir.findUnique({
+        where: { kodeProvinsi: "DEFAULT" },
+        select: {
+          id: true,
+          kodeProvinsi: true,
+          namaProvinsi: true,
+          tarifFlat: true,
+        },
+      });
+    }
+
+    if (!tarif) {
+      return NextResponse.json(
+        { error: "Tarif ongkir belum tersedia." },
         { status: 400 },
       );
     }
 
-    // Validasi hak akses & transisi status sesuai Tabel 4C
-    if (!admin) {
-      if (!(pesanan.status === "DIKIRIM" && nextStatus === "SELESAI")) {
-        return NextResponse.json(
-          {
-            error:
-              "Akses ditolak. Pembeli hanya dapat mengonfirmasi pesanan yang sedang dikirim menjadi SELESAI.",
-          },
-          { status: 403 },
-        );
-      }
+    // Hitung subtotal, ongkos kirim, dan totalBayar sepenuhnya di server
+    const subtotal = keranjangItems.reduce(
+      (sum, item) => sum + item.produk.harga * item.jumlah,
+      0,
+    );
+    const ongkosKirim = tarif.tarifFlat;
+    const totalBayar = subtotal + ongkosKirim;
+
+    if (subtotal <= 0 || totalBayar <= 0) {
+      return NextResponse.json(
+        { error: "Total pembayaran tidak valid." },
+        { status: 400 },
+      );
     }
 
-    // 1. MENUNGGU_PEMBAYARAN -> DIBATALKAN (khusus ADMIN)
-    if (nextStatus === "DIBATALKAN") {
-      if (pesanan.status !== "MENUNGGU_PEMBAYARAN") {
-        return NextResponse.json(
-          {
-            error:
-              "Hanya pesanan berstatus MENUNGGU_PEMBAYARAN yang dapat dibatalkan.",
-          },
-          { status: 400 },
-        );
-      }
+    // Transaksi atomik: reserve stok + buat Pesanan & DetailPesanan + hapus keranjang terpilih
+    let createdPesanan = null;
+    for (let attempt = 0; attempt < MAX_CREATE_RETRIES; attempt += 1) {
+      const kodePesanan = generateKodePesanan();
+      try {
+        createdPesanan = await prisma.$transaction(async (tx) => {
+          for (const [produkId, requiredQty] of qtyPerProduk.entries()) {
+            const reserved = await tx.produk.updateMany({
+              where: {
+                id: produkId,
+                isAktif: true,
+                stok: { gte: requiredQty },
+              },
+              data: {
+                stok: { decrement: requiredQty },
+              },
+            });
 
-      // Expire transaksi di Midtrans terlebih dahulu (di luar $transaction)
-      await expireMidtransTransaction(pesanan.kodePesanan);
+            if (reserved.count === 0) {
+              throw new AppApiError(
+                "Stok salah satu produk baru saja habis atau tidak mencukupi.",
+                400,
+              );
+            }
+          }
 
-      const canceledPesanan = await prisma.$transaction(async (tx) => {
-        const updated = await tx.pesanan.updateMany({
-          where: { id: pesanan.id, status: "MENUNGGU_PEMBAYARAN" },
-          data: {
-            status: "DIBATALKAN",
-            stokDikurangi: false,
-          },
+          const pesanan = await tx.pesanan.create({
+            data: {
+              kodePesanan,
+              userId: session.user.id,
+              tarifOngkirId: tarif.id,
+              namaPenerima: cleanNama,
+              noHpPenerima: cleanNoHp,
+              kodeProvinsi: cleanKodeProvinsi,
+              provinsi: cleanProvinsi,
+              kodeKota: cleanKodeKota,
+              kota: cleanKota,
+              alamatLengkap: cleanAlamat,
+              catatanPembeli: cleanCatatan || null,
+              subtotal,
+              ongkosKirim,
+              totalBayar,
+              status: "MENUNGGU_PEMBAYARAN",
+              stokDikurangi: true,
+              detailPesanan: {
+                create: keranjangItems.map((item) => ({
+                  produkId: item.produkId,
+                  namaProdukSnapshot: item.produk.nama,
+                  hargaSnapshot: item.produk.harga,
+                  gambarUrlSnapshot: item.produk.gambarUrl,
+                  isHandmadeSnapshot: item.produk.isHandmade,
+                  jumlah: item.jumlah,
+                  subtotalItem: item.produk.harga * item.jumlah,
+                  pilihanWarna: item.pilihanWarna || null,
+                  catatanCustom: item.produk.bisaCustom
+                    ? item.catatanCustom || null
+                    : null,
+                })),
+              },
+            },
+            select: pesananSelect,
+          });
+
+          await tx.keranjangItem.deleteMany({
+            where: {
+              id: { in: normalizedItemIds },
+              userId: session.user.id,
+            },
+          });
+
+          return pesanan;
         });
-
-        if (updated.count === 0) {
-          throw new AppApiError(
-            "Status pesanan sudah berubah. Silakan muat ulang data.",
-            400,
+        break;
+      } catch (txError) {
+        if (txError instanceof AppApiError) {
+          return NextResponse.json(
+            { error: txError.message, details: txError.details },
+            { status: txError.status },
           );
         }
 
-        if (pesanan.stokDikurangi) {
-          for (const detail of pesanan.detailPesanan) {
-            if (!detail.produkId) continue;
-            await tx.produk.updateMany({
-              where: { id: detail.produkId },
-              data: { stok: { increment: detail.jumlah } },
-            });
-          }
+        if (txError?.code === "P2002" && attempt < MAX_CREATE_RETRIES - 1) {
+          continue;
         }
 
-        return tx.pesanan.findUnique({
-          where: { id: pesanan.id },
-          select: pesananDetailSelect,
+        throw txError;
+      }
+    }
+
+    // Panggil Midtrans Snap API di luar $transaction agar koneksi pool DB tidak tertahan
+    const itemDetails = [
+      ...createdPesanan.detailPesanan.map((detail) => ({
+        id: detail.produkId || detail.id,
+        price: detail.hargaSnapshot,
+        quantity: detail.jumlah,
+        name: detail.namaProdukSnapshot.slice(0, 50),
+      })),
+      {
+        id: "ONGKIR",
+        price: ongkosKirim,
+        quantity: 1,
+        name: `Ongkos Kirim (${cleanProvinsi})`.slice(0, 50),
+      },
+    ];
+
+    let snapData = null;
+    let snapOk = false;
+
+    try {
+      const snapResponse = await fetch(MIDTRANS_SNAP_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Authorization: midtransAuth,
+        },
+        body: JSON.stringify({
+          transaction_details: {
+            order_id: createdPesanan.kodePesanan,
+            gross_amount: totalBayar,
+          },
+          item_details: itemDetails,
+          customer_details: {
+            first_name: cleanNama,
+            email: session.user.email,
+            phone: cleanNoHp,
+          },
+          expiry: {
+            unit: "hours",
+            duration: 24,
+          },
+        }),
+      });
+
+      snapData = await snapResponse.json().catch(() => null);
+      snapOk = snapResponse.ok && Boolean(snapData?.token);
+    } catch (fetchErr) {
+      console.error("Midtrans Snap fetch error:", fetchErr);
+      snapOk = false;
+    }
+
+    // Kompensasi rollback jika Midtrans gagal: kembalikan stok, pulihkan keranjang, hapus pesanan menggantung
+    if (!snapOk) {
+      console.error("Midtrans Snap error response:", snapData);
+      try {
+        await prisma.$transaction(async (tx) => {
+          for (const [produkId, reservedQty] of qtyPerProduk.entries()) {
+            await tx.produk.updateMany({
+              where: { id: produkId },
+              data: { stok: { increment: reservedQty } },
+            });
+          }
+
+          await tx.keranjangItem.createMany({
+            data: keranjangItems.map((item) => ({
+              userId: session.user.id,
+              produkId: item.produkId,
+              jumlah: item.jumlah,
+              pilihanWarna: item.pilihanWarna || "",
+              catatanCustom: item.produk.bisaCustom
+                ? item.catatanCustom || ""
+                : "",
+            })),
+            skipDuplicates: true,
+          });
+
+          await tx.pesanan.delete({
+            where: { id: createdPesanan.id },
+          });
         });
-      });
-
-      return NextResponse.json(
-        {
-          data: canceledPesanan,
-          message: "Pesanan berhasil dibatalkan dan stok dikembalikan",
-        },
-        { status: 200 },
-      );
-    }
-
-    // 2. LUNAS -> DIKEMAS (khusus ADMIN)
-    if (nextStatus === "DIKEMAS") {
-      if (pesanan.status !== "LUNAS") {
-        return NextResponse.json(
-          {
-            error:
-              "Hanya pesanan berstatus LUNAS yang dapat diubah menjadi DIKEMAS.",
-          },
-          { status: 400 },
+      } catch (rollbackErr) {
+        console.error(
+          "Kompensasi rollback pesanan gagal untuk:",
+          createdPesanan.kodePesanan,
+          rollbackErr,
         );
-      }
-
-      const packedPesanan = await prisma.pesanan.update({
-        where: { id: pesanan.id },
-        data: { status: "DIKEMAS" },
-        select: pesananDetailSelect,
-      });
-
-      try {
-        await kirimEmailStatusPesanan(packedPesanan, "DIKEMAS");
-      } catch (emailErr) {
-        console.error("Gagal mengirim email DIKEMAS (non-blocking):", emailErr);
       }
 
       return NextResponse.json(
         {
-          data: packedPesanan,
-          message: "Status pesanan diperbarui menjadi DIKEMAS",
+          error:
+            "Gagal membuat sesi pembayaran Midtrans. Silakan coba beberapa saat lagi.",
         },
-        { status: 200 },
+        { status: 500 },
       );
     }
 
-    // 3. DIKEMAS -> DIKIRIM (khusus ADMIN, wajib kurir & nomorResi)
-    if (nextStatus === "DIKIRIM") {
-      if (pesanan.status !== "DIKEMAS") {
-        return NextResponse.json(
-          {
-            error:
-              "Hanya pesanan berstatus DIKEMAS yang dapat diubah menjadi DIKIRIM.",
-          },
-          { status: 400 },
-        );
-      }
-
-      const cleanKurir = typeof kurir === "string" ? kurir.trim() : "";
-      const cleanResi = typeof nomorResi === "string" ? nomorResi.trim() : "";
-      const details = {};
-
-      if (!cleanKurir || cleanKurir.length > 50) {
-        details.kurir = "Nama kurir wajib diisi (maksimal 50 karakter)";
-      }
-      if (!cleanResi || cleanResi.length > 100) {
-        details.nomorResi = "Nomor resi wajib diisi (maksimal 100 karakter)";
-      }
-
-      if (Object.keys(details).length > 0) {
-        return NextResponse.json(
-          {
-            error: "Kurir dan nomor resi wajib diisi saat mengirim pesanan.",
-            details,
-          },
-          { status: 400 },
-        );
-      }
-
-      const shippedPesanan = await prisma.pesanan.update({
-        where: { id: pesanan.id },
-        data: {
-          status: "DIKIRIM",
-          kurir: cleanKurir,
-          nomorResi: cleanResi,
-          shippedAt: new Date(),
-        },
-        select: pesananDetailSelect,
-      });
-
-      try {
-        await kirimEmailStatusPesanan(shippedPesanan, "DIKIRIM");
-      } catch (emailErr) {
-        console.error("Gagal mengirim email DIKIRIM (non-blocking):", emailErr);
-      }
-
-      return NextResponse.json(
-        {
-          data: shippedPesanan,
-          message: "Status pesanan diperbarui menjadi DIKIRIM",
-        },
-        { status: 200 },
-      );
-    }
-
-    // 4. DIKIRIM -> SELESAI (Pembeli pemilik atau ADMIN)
-    if (nextStatus === "SELESAI") {
-      if (pesanan.status !== "DIKIRIM") {
-        return NextResponse.json(
-          {
-            error: "Hanya pesanan berstatus DIKIRIM yang dapat diselesaikan.",
-          },
-          { status: 400 },
-        );
-      }
-
-      const completedPesanan = await prisma.pesanan.update({
-        where: { id: pesanan.id },
-        data: {
-          status: "SELESAI",
-          completedAt: new Date(),
-        },
-        select: pesananDetailSelect,
-      });
-
-      return NextResponse.json(
-        {
-          data: completedPesanan,
-          message: "Pesanan berhasil ditandai selesai",
-        },
-        { status: 200 },
-      );
-    }
+    const updatedPesanan = await prisma.pesanan.update({
+      where: { id: createdPesanan.id },
+      data: {
+        snapToken: snapData.token,
+        snapRedirectUrl: snapData.redirect_url || null,
+      },
+      select: pesananSelect,
+    });
 
     return NextResponse.json(
       {
-        error: `Transisi status dari ${pesanan.status} ke ${nextStatus} tidak diizinkan.`,
+        data: updatedPesanan,
+        message: "Pesanan berhasil dibuat",
       },
-      { status: 400 },
+      { status: 201 },
     );
   } catch (error) {
-    if (error instanceof AppApiError) {
-      return NextResponse.json(
-        { error: error.message, details: error.details },
-        { status: error.status },
-      );
-    }
-
-    console.error("PATCH /api/pesanan/[id] error:", error);
+    console.error("POST /api/pesanan error:", error);
     return NextResponse.json(
-      { error: "Gagal memperbarui status pesanan." },
+      { error: "Gagal memproses pesanan." },
       { status: 500 },
     );
   }

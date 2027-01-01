@@ -147,19 +147,19 @@ async function fetchMidtransTransactionStatus(kodePesanan) {
  * - settlement / capture(accept) -> LUNAS
  * - expire / cancel / deny / tidak ditemukan -> KADALUARSA + restock atomik
  */
-async function syncExpiredPendingOrders(scopeWhere = {}) {
+async function syncPendingOrders(scopeWhere = {}) {
   if (!getMidtransAuthHeader()) return;
 
-  const cutoff = new Date(Date.now() - BATAS_BAYAR_MS);
-  const expiredCandidates = await prisma.pesanan.findMany({
+  const nowMs = Date.now();
+  const pendingCandidates = await prisma.pesanan.findMany({
     where: {
       ...scopeWhere,
       status: "MENUNGGU_PEMBAYARAN",
-      createdAt: { lt: cutoff },
     },
     select: {
       id: true,
       kodePesanan: true,
+      createdAt: true,
       stokDikurangi: true,
       metodePembayaran: true,
       midtransTransactionId: true,
@@ -171,10 +171,10 @@ async function syncExpiredPendingOrders(scopeWhere = {}) {
       },
     },
     take: 20,
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
   });
 
-  for (const order of expiredCandidates) {
+  for (const order of pendingCandidates) {
     const statusRes = await fetchMidtransTransactionStatus(order.kodePesanan);
     if (statusRes.skipped || statusRes.error) continue;
 
@@ -203,10 +203,13 @@ async function syncExpiredPendingOrders(scopeWhere = {}) {
       continue;
     }
 
-    const isExpiredOrCanceled =
-      !statusRes.found || ["expire", "cancel", "deny"].includes(txStatus);
+    const isOver24Hours =
+      nowMs - new Date(order.createdAt).getTime() > BATAS_BAYAR_MS;
+    const isCanceledOrExpiredAtMidtrans =
+      statusRes.found && ["expire", "cancel", "deny"].includes(txStatus);
 
-    if (isExpiredOrCanceled) {
+    // Hanya tandai KADALUARSA jika lewat 24 jam atau memang expire/cancel/deny di Midtrans
+    if (isCanceledOrExpiredAtMidtrans || (isOver24Hours && !statusRes.found)) {
       await prisma.$transaction(async (tx) => {
         const updated = await tx.pesanan.updateMany({
           where: { id: order.id, status: "MENUNGGU_PEMBAYARAN" },
@@ -673,6 +676,11 @@ export async function POST(request) {
     let snapData = null;
     let snapOk = false;
 
+    const appOrigin =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.BETTER_AUTH_URL ||
+      request.nextUrl.origin;
+
     try {
       const snapResponse = await fetch(MIDTRANS_SNAP_URL, {
         method: "POST",
@@ -693,8 +701,11 @@ export async function POST(request) {
             phone: cleanNoHp,
           },
           expiry: {
-            unit: "hours",
+            unit: "hour",
             duration: 24,
+          },
+          callbacks: {
+            finish: `${appOrigin}/pesanan`,
           },
         }),
       });

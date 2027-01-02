@@ -1,4 +1,3 @@
-import TransactionStepper from "@/components/transaksi/TransactionStepper";
 import PesananClient from "@/components/pesanan/PesananClient";
 import { prisma } from "@/lib/prisma";
 import { requirePageAuth } from "@/lib/session";
@@ -53,19 +52,25 @@ export default async function PesananPage() {
   }));
 
   return (
-    <div className="min-h-screen bg-storefront pb-24 md:pb-12">
-      <header className="sticky top-0 z-20 border-b border-border-warm bg-surface">
-        <div className="mx-auto max-w-4xl px-4 py-3 sm:px-6 lg:px-8">
+    <div className="min-h-full bg-storefront pb-10 md:pb-12">
+      <div className="border-b border-border-warm bg-surface">
+        <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
           <h1 className="text-xl font-semibold tracking-tight text-foreground lg:text-2xl">
             Pesanan Saya
           </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Pantau status pengerjaan rajutan, nomor resi, dan riwayat transaksi
+            Anda.
+          </p>
         </div>
-        <TransactionStepper activeStep={4} allowBackNavigation={false} />
-      </header>
+      </div>
 
-      <main className="mx-auto max-w-4xl px-4 py-5 sm:px-6 lg:px-8">
+      <section
+        aria-label="Daftar pesanan saya"
+        className="mx-auto max-w-4xl px-4 py-5 sm:px-6 lg:px-8"
+      >
         <PesananClient initialOrders={initialOrders} />
-      </main>
+      </section>
     </div>
   );
 }

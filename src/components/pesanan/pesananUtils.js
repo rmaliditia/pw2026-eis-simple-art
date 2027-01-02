@@ -6,17 +6,40 @@ export const ORDER_FILTER_TABS = [
   { key: "DIPROSES", label: "Diproses" },
   { key: "DIKIRIM", label: "Dikirim" },
   { key: "SELESAI", label: "Selesai" },
+  { key: "DIBATALKAN", label: "Dibatalkan" },
+  { key: "KADALUARSA", label: "Kedaluwarsa" },
 ];
 
-export function filterOrdersByTab(orders, tabKey) {
+export function filterOrders(orders, tabKey, searchQuery = "") {
   if (!Array.isArray(orders)) return [];
-  if (tabKey === "SEMUA") return orders;
-  if (tabKey === "DIPROSES") {
-    return orders.filter(
-      (order) => order.status === "LUNAS" || order.status === "DIKEMAS",
-    );
-  }
-  return orders.filter((order) => order.status === tabKey);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  return orders.filter((order) => {
+    const matchTab =
+      tabKey === "SEMUA"
+        ? true
+        : tabKey === "DIPROSES"
+          ? order.status === "LUNAS" || order.status === "DIKEMAS"
+          : order.status === tabKey;
+
+    if (!matchTab) return false;
+    if (!normalizedQuery) return true;
+
+    const kodeMatch = order.kodePesanan
+      ?.toLowerCase()
+      .includes(normalizedQuery);
+    const penerimaMatch = order.namaPenerima
+      ?.toLowerCase()
+      .includes(normalizedQuery);
+    const produkMatch = Array.isArray(order.detailPesanan)
+      ? order.detailPesanan.some((item) =>
+          item.namaProdukSnapshot?.toLowerCase().includes(normalizedQuery),
+        )
+      : false;
+
+    return Boolean(kodeMatch || penerimaMatch || produkMatch);
+  });
 }
 
 export function formatRupiah(amount) {

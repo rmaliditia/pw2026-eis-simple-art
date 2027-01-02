@@ -1,11 +1,9 @@
-// src/components/pesanan/OrderProgressStepper.jsx
-
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const PROGRESS_STAGES = [
   { key: "DIBAYAR", label: "Dibayar" },
-  { key: "DIKEMAS", label: "Dikemas" },
+  { key: "DIKEMAS", label: "Dikemas / Dikerjakan" },
   { key: "DIKIRIM", label: "Dikirim" },
   { key: "SELESAI", label: "Selesai" },
 ];
@@ -24,8 +22,11 @@ export default function OrderProgressStepper({ status }) {
   const { completedCount, activeIndex, trackPercent } = stageState;
 
   return (
-    <div aria-label="Progres pengiriman pesanan" className="pt-1">
-      <div className="relative grid grid-cols-4 items-start text-center">
+    <div
+      aria-label="Progres pengerjaan dan pengiriman pesanan"
+      className="pt-1"
+    >
+      <div className="relative grid grid-cols-4 items-start gap-1 text-center">
         <div
           aria-hidden="true"
           className="absolute top-3.5 right-[12.5%] left-[12.5%] h-0.5 bg-border-warm"
@@ -52,7 +53,7 @@ export default function OrderProgressStepper({ status }) {
                   isActive && "border-2 border-primary bg-surface text-primary",
                   !isCompleted &&
                     !isActive &&
-                    "bg-border-warm text-muted-foreground",
+                    "border border-border-control bg-surface text-muted-foreground",
                 )}
               >
                 {isCompleted ? (
@@ -69,14 +70,14 @@ export default function OrderProgressStepper({ status }) {
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="size-2 rounded-full bg-muted-foreground/40"
+                    className="size-2 rounded-full bg-border-control"
                   />
                 )}
               </span>
 
               <span
                 className={cn(
-                  "text-xs leading-tight",
+                  "text-[11px] leading-tight sm:text-xs",
                   isCompleted && "font-medium text-secondary",
                   isActive && "font-semibold text-primary",
                   !isCompleted &&

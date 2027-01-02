@@ -1,4 +1,4 @@
-import crypto from "crypto";
+﻿import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isAdmin, requireAuth } from "@/lib/session";
@@ -613,11 +613,12 @@ export async function GET(request) {
     const parsedPage = rawPage ? Number.parseInt(rawPage, 10) : 1;
     const parsedLimit = rawLimit ? Number.parseInt(rawLimit, 10) : 10;
 
-    const page = Number.isNaN(parsedPage) || parsedPage < 1 ? 1 : parsedPage;
-    const limit =
-      Number.isNaN(parsedLimit) || parsedLimit < 1
-        ? 10
-        : Math.min(parsedLimit, 50);
+    // Sinkronisasi pesanan kedaluwarsa 24 jam sebelum membaca daftar
+    try {
+      await syncPendingOrders(admin ? {} : { userId: session.user.id });
+    } catch (syncError) {
+      console.error("Sinkronisasi pesanan kedaluwarsa gagal:", syncError);
+    }
 
     const where = {};
 
@@ -722,10 +723,35 @@ export async function POST(request) {
     // Lazy sync pesanan kedaluwarsa > 24 jam agar stok tertahan kembali tersedia sebelum checkout
     await syncExpiredPendingOrders();
 
-    // Verifikasi keberadaan & kepemilikan item keranjang
-    const requestedItems = await prisma.keranjangItem.findMany({
-      where: { id: { in: keranjangItemIds } },
-      select: { id: true, userId: true },
+    // Sinkronkan pesanan kedaluwarsa milik user terlebih dahulu agar stok yang menggantung kembali tersedia
+    try {
+      await syncPendingOrders({ userId: session.user.id });
+    } catch (syncError) {
+      console.error("Sinkronisasi pesanan user gagal:", syncError);
+    }
+
+    const keranjangItems = await prisma.keranjangItem.findMany({
+      where: { id: { in: normalizedItemIds } },
+      select: {
+        id: true,
+        userId: true,
+        produkId: true,
+        jumlah: true,
+        pilihanWarna: true,
+        catatanCustom: true,
+        produk: {
+          select: {
+            id: true,
+            nama: true,
+            harga: true,
+            stok: true,
+            gambarUrl: true,
+            isHandmade: true,
+            bisaCustom: true,
+            isAktif: true,
+          },
+        },
+      },
     });
 
     if (requestedItems.length === 0) {
@@ -1038,3 +1064,4 @@ export async function POST(request) {
     );
   }
 }
+

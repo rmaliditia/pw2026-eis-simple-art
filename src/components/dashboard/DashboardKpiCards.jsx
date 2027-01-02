@@ -6,9 +6,7 @@ import { formatAngka, formatRupiah } from "@/lib/format";
 function Perbandingan({ sekarang, sebelumnya }) {
   if (!sebelumnya) {
     return (
-      <p className="text-xs text-muted-foreground">
-        Belum ada data bulan lalu
-      </p>
+      <p className="text-xs text-muted-foreground">Belum ada data bulan lalu</p>
     );
   }
 
@@ -28,7 +26,9 @@ function Perbandingan({ sekarang, sebelumnya }) {
 }
 
 // Garis kecil: pendapatan 30 hari diringkas per 5 hari
-function GarisMini({ tren }) {
+function GarisMini({ tren = [] }) {
+  if (!Array.isArray(tren) || tren.length === 0) return null;
+
   const nilai = Array.from({ length: 6 }, (_, i) =>
     tren
       .slice(i * 5, i * 5 + 5)
@@ -92,7 +92,7 @@ function KartuAngka({ label, Icon, nilai, children }) {
   );
 }
 
-export default function DashboardKpiCards({ kartu, tren }) {
+export default function DashboardKpiCards({ kartu, tren = [] }) {
   const { pendapatan, produkTerjual, perluDiproses, menungguPembayaran } =
     kartu;
 
@@ -118,10 +118,10 @@ export default function DashboardKpiCards({ kartu, tren }) {
         nilai={`${formatAngka(perluDiproses.lunas + perluDiproses.dikemas)} Pesanan`}
       >
         <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-          <Titik warna="bg-border-control">
+          <Titik warna="bg-success-text">
             {formatAngka(perluDiproses.lunas)} Lunas
           </Titik>
-          <Titik warna="bg-primary-decorative">
+          <Titik warna="bg-info-text">
             {formatAngka(perluDiproses.dikemas)} Dikemas
           </Titik>
         </p>

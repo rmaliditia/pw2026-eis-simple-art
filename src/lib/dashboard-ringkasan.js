@@ -2,7 +2,6 @@ import { prisma } from "@/lib/prisma";
 
 const BATAS_PESANAN_TERBARU = 5;
 const BATAS_PRODUK_TERLARIS = 5;
-const KODE_ONGKIR_FALLBACK = "DEFAULT";
 const JUMLAH_HARI_TREN = 30;
 const SATU_HARI = 24 * 60 * 60 * 1000;
 const SELISIH_WIB = 7 * 60 * 60 * 1000; // WIB = UTC+7, tanpa DST
@@ -121,11 +120,7 @@ export async function getRingkasanDashboard() {
   const [
     totalProdukAktif,
     totalKategori,
-    pesananPerluDiproses,
-    pendapatan,
     pesananTerbaru,
-    totalSemuaProduk,
-    tarifFallback,
     penjualanProduk,
     pesananTren,
     jumlahPerStatus,
@@ -133,23 +128,10 @@ export async function getRingkasanDashboard() {
   ] = await prisma.$transaction([
     prisma.produk.count({ where: { isAktif: true } }),
     prisma.kategori.count(),
-    prisma.pesanan.count({
-      where: { status: { in: STATUS_PERLU_DIPROSES } },
-    }),
-    prisma.pesanan.aggregate({
-      _sum: { subtotal: true },
-      where: { status: { in: STATUS_PENDAPATAN } },
-    }),
     prisma.pesanan.findMany({
       select: PESANAN_TERBARU_SELECT,
       orderBy: { createdAt: "desc" },
       take: BATAS_PESANAN_TERBARU,
-    }),
-    // Termasuk produk nonaktif, untuk langkah "Unggah Produk Pertama"
-    prisma.produk.count(),
-    prisma.tarifOngkir.findUnique({
-      where: { kodeProvinsi: KODE_ONGKIR_FALLBACK },
-      select: { id: true },
     }),
     // Produk yang sudah dihapus (produkId null) tidak ikut dihitung
     prisma.detailPesanan.groupBy({
@@ -184,24 +166,31 @@ export async function getRingkasanDashboard() {
       _count: { _all: true },
       orderBy: { status: "asc" },
     }),
-    // Semua waktu: dipakai kartu "Perlu Diproses" dan "Menunggu Pembayaran"
+    // Semua waktu: dipakai untuk KPI total, kartu "Perlu Diproses", dan "Menunggu Pembayaran"
     prisma.pesanan.groupBy({
       by: ["status"],
       _count: { _all: true },
-      _sum: { totalBayar: true },
+      _sum: { subtotal: true, totalBayar: true },
       orderBy: { status: "asc" },
     }),
   ]);
 
   const produkTerlaris = await lengkapiProduk(penjualanProduk);
 
+  const pesananPerluDiproses = ringkasanStatus
+    .filter((item) => STATUS_PERLU_DIPROSES.includes(item.status))
+    .reduce((total, item) => total + item._count._all, 0);
+
+  const totalPendapatan = ringkasanStatus
+    .filter((item) => STATUS_PENDAPATAN.includes(item.status))
+    .reduce((total, item) => total + (item._sum.subtotal ?? 0), 0);
+
   return {
     kpi: {
       totalProdukAktif,
       totalKategori,
       pesananPerluDiproses,
-      // _sum bernilai null jika belum ada pesanan yang cocok
-      totalPendapatan: pendapatan._sum.subtotal ?? 0,
+      totalPendapatan,
     },
     kartu: susunKartu(pesananTren, ringkasanStatus, hariPertama),
     pesananTerbaru,
@@ -210,12 +199,5 @@ export async function getRingkasanDashboard() {
     statusPesanan: Object.fromEntries(
       jumlahPerStatus.map(({ status, _count }) => [status, _count._all]),
     ),
-    // Langkah "Cek Info Usaha/WA" dan "Bagikan Tautan Toko" disimpan di localStorage
-    checklist: {
-      akunAdminAktif: true,
-      kategoriDiatur: totalKategori > 0,
-      produkDiunggah: totalSemuaProduk > 0,
-      tarifOngkirSiap: Boolean(tarifFallback),
-    },
   };
 }

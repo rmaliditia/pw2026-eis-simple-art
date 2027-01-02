@@ -4,12 +4,10 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { TriangleAlert } from "lucide-react";
 
+import { CONTROL } from "@/components/dashboard/orderUtils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-
-const CONTROL =
-  "min-h-11 rounded-lg font-medium transition-colors duration-150 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export default function Error({ reset }) {
   const router = useRouter();

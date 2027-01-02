@@ -26,9 +26,17 @@ const DEFAULT_WA_NUMBER = "6288270883456";
 const SHEET_ANIMATION_MS = 220;
 
 const SWATCH_MAP = [
-  { keywords: ["terakota", "terracotta", "bata"], hex: "#C86D51", light: false },
+  {
+    keywords: ["terakota", "terracotta", "bata"],
+    hex: "#C86D51",
+    light: false,
+  },
   { keywords: ["sage"], hex: "#8FA895", light: false },
-  { keywords: ["krem", "cream", "ivory", "broken white"], hex: "#F3EAD8", light: true },
+  {
+    keywords: ["krem", "cream", "ivory", "broken white"],
+    hex: "#F3EAD8",
+    light: true,
+  },
   { keywords: ["putih", "white"], hex: "#FFFFFF", light: true },
   { keywords: ["hitam", "black"], hex: "#2D2A26", light: false },
   { keywords: ["abu", "grey", "gray"], hex: "#8C8C8C", light: false },
@@ -37,7 +45,11 @@ const SWATCH_MAP = [
   { keywords: ["peach", "salem"], hex: "#F2B8A2", light: true },
   { keywords: ["merah", "red"], hex: "#B33535", light: false },
   { keywords: ["navy", "dongker"], hex: "#1E3A5F", light: false },
-  { keywords: ["biru muda", "sky", "pastel blue"], hex: "#93C5FD", light: true },
+  {
+    keywords: ["biru muda", "sky", "pastel blue"],
+    hex: "#93C5FD",
+    light: true,
+  },
   { keywords: ["biru", "blue", "denim"], hex: "#3B6E8C", light: false },
   { keywords: ["mint"], hex: "#98D8C8", light: true },
   { keywords: ["olive", "lumut"], hex: "#5C6B43", light: false },
@@ -46,7 +58,11 @@ const SWATCH_MAP = [
   { keywords: ["kuning", "yellow"], hex: "#EBC351", light: true },
   { keywords: ["lilac", "lavender"], hex: "#C4B5FD", light: true },
   { keywords: ["ungu", "purple"], hex: "#7C5295", light: false },
-  { keywords: ["caramel", "milo", "mocca", "khaki", "beige"], hex: "#B68D65", light: false },
+  {
+    keywords: ["caramel", "milo", "mocca", "khaki", "beige"],
+    hex: "#B68D65",
+    light: false,
+  },
   { keywords: ["cokelat", "coklat", "brown"], hex: "#7A4F30", light: false },
   { keywords: ["oranye", "orange"], hex: "#D97736", light: false },
 ];
@@ -101,36 +117,33 @@ export default function ProductPurchaseBox({
   const cleanPhone = String(waNumber || DEFAULT_WA_NUMBER).replace(/\D/g, "");
   const subtotal = isOutOfStock ? 0 : hargaSatuan * jumlah;
 
-  const openSheet = useCallback(
-    ({ preselectVariant, focusCustom = false } = {}) => {
-      if (isOutOfStock) return;
+  function openSheet({ preselectVariant, focusCustom = false } = {}) {
+    if (isOutOfStock) return;
 
-      if (typeof preselectVariant === "string" && preselectVariant) {
-        setSelectedVariant(preselectVariant);
-      }
-      if (focusCustom && showCustom) {
-        setIsCustomOpen(true);
-      }
+    if (typeof preselectVariant === "string" && preselectVariant) {
+      setSelectedVariant(preselectVariant);
+    }
+    if (focusCustom && showCustom) {
+      setIsCustomOpen(true);
+    }
 
-      setSheetError(null);
-      setFeedback(null);
-      setDragOffsetY(0);
-      lastTriggerRef.current = document.activeElement;
+    setSheetError(null);
+    setFeedback(null);
+    setDragOffsetY(0);
+    lastTriggerRef.current = document.activeElement;
 
-      if (closeTimerRef.current) {
-        clearTimeout(closeTimerRef.current);
-        closeTimerRef.current = null;
-      }
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
 
-      setIsSheetMounted(true);
+    setIsSheetMounted(true);
+    requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setIsSheetVisible(true);
-        });
+        setIsSheetVisible(true);
       });
-    },
-    [isOutOfStock, showCustom],
-  );
+    });
+  }
 
   const closeSheet = useCallback(() => {
     if (submitting) return;
@@ -348,7 +361,7 @@ export default function ProductPurchaseBox({
       onClick={(e) => {
         if (e.target === e.currentTarget) closeSheet();
       }}
-      className={`fixed inset-0 z-[90] flex items-end justify-center bg-black/55 backdrop-blur-xs transition-opacity duration-200 md:items-center md:p-4 ${
+      className={`fixed inset-0 z-90 flex items-end justify-center bg-black/55 backdrop-blur-xs transition-opacity duration-200 md:items-center md:p-4 ${
         isSheetVisible ? "opacity-100" : "opacity-0"
       }`}
     >
@@ -361,7 +374,7 @@ export default function ProductPurchaseBox({
               }
             : undefined
         }
-        className={`flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--border-warm)] bg-[var(--surface)] text-[var(--text-primary)] shadow-2xl transition-all duration-200 ease-out md:max-h-[85vh] md:max-w-lg md:rounded-2xl ${
+        className={`flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-border-warm bg-surface text-(--text-primary) shadow-2xl transition-all duration-200 ease-out md:max-h-[85vh] md:max-w-lg md:rounded-2xl ${
           isSheetVisible
             ? "translate-y-0 md:scale-100 md:opacity-100"
             : "translate-y-full md:translate-y-0 md:scale-95 md:opacity-0"
@@ -371,15 +384,15 @@ export default function ProductPurchaseBox({
           onTouchStart={handleSheetTouchStart}
           onTouchMove={handleSheetTouchMove}
           onTouchEnd={handleSheetTouchEnd}
-          className="shrink-0 border-b border-[var(--border-warm)] bg-[var(--surface)] px-4 pt-2.5 pb-3.5 sm:px-5 md:pt-4"
+          className="shrink-0 border-b border-border-warm bg-surface px-4 pt-2.5 pb-3.5 sm:px-5 md:pt-4"
         >
           <div
             aria-hidden="true"
-            className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[var(--border-control)] md:hidden"
+            className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border-control md:hidden"
           />
 
           <div className="flex items-start gap-3">
-            <div className="size-16 shrink-0 overflow-hidden rounded-xl border border-[var(--border-warm)] bg-[var(--bg-storefront)]">
+            <div className="size-16 shrink-0 overflow-hidden rounded-xl border border-border-warm bg-storefront">
               {produk?.gambarUrl ? (
                 <img
                   src={produk.gambarUrl}
@@ -387,8 +400,11 @@ export default function ProductPurchaseBox({
                   className="size-full object-cover"
                 />
               ) : (
-                <div className="flex size-full items-center justify-center text-[var(--text-muted)]">
-                  <ShoppingBag className="size-6 opacity-50" strokeWidth={1.5} />
+                <div className="flex size-full items-center justify-center text-(--text-muted)">
+                  <ShoppingBag
+                    className="size-6 opacity-50"
+                    strokeWidth={1.5}
+                  />
                 </div>
               )}
             </div>
@@ -396,19 +412,19 @@ export default function ProductPurchaseBox({
             <div className="min-w-0 flex-1 space-y-0.5">
               <h2
                 id="purchase-sheet-title"
-                className="truncate text-sm font-semibold text-[var(--text-primary)]"
+                className="truncate text-sm font-semibold text-(--text-primary)"
               >
                 {produk?.nama}
               </h2>
-              <p className="text-lg font-semibold tabular-nums text-[var(--primary)]">
+              <p className="text-lg font-semibold tabular-nums text-primary">
                 {formatRupiah(hargaSatuan)}
               </p>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-muted)]">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-(--text-muted)">
                 <span className="tabular-nums">Stok: {stok} pcs</span>
                 {selectedVariant && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="truncate font-medium text-[var(--text-primary)]">
+                    <span className="truncate font-medium text-(--text-primary)">
                       {isAlatBahan ? "Varian" : "Warna"}: {selectedVariant}
                     </span>
                   </>
@@ -422,7 +438,7 @@ export default function ProductPurchaseBox({
               onClick={closeSheet}
               disabled={submitting}
               aria-label="Tutup pilihan pesanan"
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-storefront)] hover:text-[var(--text-primary)] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-(--text-muted) transition-colors hover:bg-storefront hover:text-(--text-primary) disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <X className="size-5" strokeWidth={1.75} />
             </button>
@@ -433,10 +449,10 @@ export default function ProductPurchaseBox({
           {variants.length > 0 && (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="font-medium text-[var(--text-primary)]">
+                <span className="font-medium text-(--text-primary)">
                   {isAlatBahan ? "Pilih Varian" : "Pilih Warna"}
                 </span>
-                <span className="text-xs font-medium text-[var(--text-muted)]">
+                <span className="text-xs font-medium text-(--text-muted)">
                   {selectedVariant}
                 </span>
               </div>
@@ -460,10 +476,10 @@ export default function ProductPurchaseBox({
                       type="button"
                       onClick={() => handleSelectVariant(variant)}
                       aria-pressed={isSelected}
-                      className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] ${
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
                         isSelected
-                          ? "border-2 border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)]"
-                          : "border-[var(--border-control)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary)]"
+                          ? "border-2 border-primary bg-primary/10 text-primary"
+                          : "border-border-control bg-surface text-(--text-primary) hover:border-primary"
                       }`}
                     >
                       {swatch && (
@@ -472,7 +488,7 @@ export default function ProductPurchaseBox({
                           style={{ backgroundColor: swatch.hex }}
                           className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full border ${
                             swatch.light
-                              ? "border-[var(--border-control)]"
+                              ? "border-border-control"
                               : "border-black/15"
                           }`}
                         >
@@ -480,7 +496,7 @@ export default function ProductPurchaseBox({
                             <Check
                               className={`size-3 ${
                                 swatch.light
-                                  ? "text-[var(--text-primary)]"
+                                  ? "text-(--text-primary)"
                                   : "text-white"
                               }`}
                               strokeWidth={2.5}
@@ -500,7 +516,7 @@ export default function ProductPurchaseBox({
               </div>
 
               {!isAlatBahan && (
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-xs text-(--text-muted)">
                   Warna benang asli bisa sedikit berbeda ±5% karena pencahayaan
                   layar.
                 </p>
@@ -510,16 +526,14 @@ export default function ProductPurchaseBox({
 
           <div
             className={`flex flex-wrap items-center justify-between gap-3 ${
-              variants.length > 0
-                ? "border-t border-[var(--border-warm)] pt-4"
-                : ""
+              variants.length > 0 ? "border-t border-border-warm pt-4" : ""
             }`}
           >
             <div className="space-y-0.5">
-              <span className="block text-sm font-medium text-[var(--text-primary)]">
+              <span className="block text-sm font-medium text-(--text-primary)">
                 Jumlah
               </span>
-              <span className="block text-xs tabular-nums text-[var(--text-muted)]">
+              <span className="block text-xs tabular-nums text-(--text-muted)">
                 Maks. {stok} pcs
               </span>
             </div>
@@ -527,21 +541,21 @@ export default function ProductPurchaseBox({
             <div
               role="group"
               aria-label="Atur jumlah pembelian"
-              className="inline-flex h-11 items-center overflow-hidden rounded-lg border border-[var(--border-control)] bg-[var(--surface)]"
+              className="inline-flex h-11 items-center overflow-hidden rounded-lg border border-border-control bg-surface"
             >
               <button
                 type="button"
                 onClick={handleDecrease}
                 disabled={isOutOfStock || jumlah <= 1 || submitting}
                 aria-label="Kurangi jumlah"
-                className="inline-flex size-11 items-center justify-center text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-storefront)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+                className="inline-flex size-11 items-center justify-center text-(--text-primary) transition-colors hover:bg-storefront disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
               >
                 <Minus className="size-4" strokeWidth={1.75} />
               </button>
 
               <span
                 aria-live="polite"
-                className="min-w-11 px-2 text-center text-sm font-semibold tabular-nums text-[var(--text-primary)]"
+                className="min-w-11 px-2 text-center text-sm font-semibold tabular-nums text-(--text-primary)"
               >
                 {jumlah}
               </span>
@@ -551,7 +565,7 @@ export default function ProductPurchaseBox({
                 onClick={handleIncrease}
                 disabled={isOutOfStock || jumlah >= stok || submitting}
                 aria-label="Tambah jumlah"
-                className="inline-flex size-11 items-center justify-center text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-storefront)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+                className="inline-flex size-11 items-center justify-center text-(--text-primary) transition-colors hover:bg-storefront disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
               >
                 <Plus className="size-4" strokeWidth={1.75} />
               </button>
@@ -559,7 +573,7 @@ export default function ProductPurchaseBox({
           </div>
 
           {showCustom && (
-            <div className="space-y-3 border-t border-[var(--border-warm)] pt-4">
+            <div className="space-y-3 border-t border-border-warm pt-4">
               <label className="flex min-h-11 cursor-pointer items-center gap-3 select-none">
                 <input
                   type="checkbox"
@@ -570,9 +584,9 @@ export default function ProductPurchaseBox({
                     if (!checked) setCatatanCustom("");
                     if (sheetError) setSheetError(null);
                   }}
-                  className="size-5 shrink-0 cursor-pointer rounded border border-[var(--border-control)] accent-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+                  className="size-5 shrink-0 cursor-pointer rounded border border-border-control accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
                 />
-                <span className="text-sm font-medium text-[var(--text-primary)]">
+                <span className="text-sm font-medium text-(--text-primary)">
                   Tambah catatan custom (warna / ukuran / nama)
                 </span>
               </label>
@@ -582,7 +596,7 @@ export default function ProductPurchaseBox({
                   <div className="flex items-center justify-between text-xs">
                     <label
                       htmlFor="catatan-custom-sheet"
-                      className="font-medium text-[var(--text-primary)]"
+                      className="font-medium text-(--text-primary)"
                     >
                       Detail permintaan custom
                     </label>
@@ -590,8 +604,8 @@ export default function ProductPurchaseBox({
                       aria-live="polite"
                       className={`tabular-nums ${
                         catatanCustom.length >= MAX_CATATAN_CUSTOM
-                          ? "font-medium text-[var(--danger)]"
-                          : "text-[var(--text-muted)]"
+                          ? "font-medium text-danger"
+                          : "text-(--text-muted)"
                       }`}
                     >
                       {catatanCustom.length}/{MAX_CATATAN_CUSTOM}
@@ -608,14 +622,16 @@ export default function ProductPurchaseBox({
                       if (sheetError) setSheetError(null);
                     }}
                     placeholder="Contoh: Ganti pita warna sage, tambah inisial huruf R"
-                    className="w-full rounded-lg border border-[var(--border-control)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1"
+                    className="w-full rounded-lg border border-border-control bg-surface px-3 py-2.5 text-sm text-(--text-primary) placeholder:text-(--text-muted) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1"
                   />
 
                   {estimasiHariPo && (
-                    <p className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                    <p className="inline-flex items-center gap-1.5 text-xs text-(--text-muted)">
                       <Clock className="size-3.5 shrink-0" strokeWidth={1.75} />
-                      Estimasi pengerjaan Pre-Order sekitar {estimasiHariPo} hari
-                      kerja.
+                      Estimasi pengerjaan Pre-Order sekitar {
+                        estimasiHariPo
+                      }{" "}
+                      hari kerja.
                     </p>
                   )}
                 </div>
@@ -626,7 +642,7 @@ export default function ProductPurchaseBox({
           {sheetError && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-[var(--danger)]/25 bg-[var(--danger-tint)] p-3 text-xs font-medium text-[var(--danger)]"
+              className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-tint p-3 text-xs font-medium text-danger"
             >
               <AlertCircle
                 className="mt-0.5 size-4 shrink-0"
@@ -637,12 +653,12 @@ export default function ProductPurchaseBox({
           )}
         </div>
 
-        <div className="shrink-0 space-y-3 border-t border-[var(--border-warm)] bg-[var(--surface)] px-4 pt-3.5 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5 md:pb-4">
+        <div className="shrink-0 space-y-3 border-t border-border-warm bg-surface px-4 pt-3.5 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5 md:pb-4">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs text-[var(--text-muted)]">
+            <span className="text-xs text-(--text-muted)">
               Subtotal ({jumlah} pcs)
             </span>
-            <span className="text-base font-semibold tabular-nums text-[var(--text-primary)]">
+            <span className="text-base font-semibold tabular-nums text-(--text-primary)">
               {formatRupiah(subtotal)}
             </span>
           </div>
@@ -651,7 +667,7 @@ export default function ProductPurchaseBox({
             type="button"
             onClick={handleConfirmAddToCart}
             disabled={isOutOfStock || submitting}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:bg-[var(--border-warm)] disabled:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-border-warm disabled:text-(--text-muted) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
           >
             {submitting ? (
               <Loader2 className="size-5 animate-spin" strokeWidth={1.75} />
@@ -667,11 +683,11 @@ export default function ProductPurchaseBox({
 
   return (
     <>
-      <div className="space-y-4 rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] p-4 sm:p-5">
+      <div className="space-y-4 rounded-xl border border-border-warm bg-surface p-4 sm:p-5">
         {isOutOfStock && (
           <div
             role="status"
-            className="flex items-start gap-2.5 rounded-lg border border-[var(--danger)]/25 bg-[var(--danger-tint)] p-3 text-xs leading-relaxed text-[var(--danger)]"
+            className="flex items-start gap-2.5 rounded-lg border border-danger/25 bg-danger-tint p-3 text-xs leading-relaxed text-danger"
           >
             <AlertCircle
               className="mt-0.5 size-4 shrink-0"
@@ -688,7 +704,7 @@ export default function ProductPurchaseBox({
         {variants.length > 0 && (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-[var(--text-primary)]">
+              <span className="text-sm font-medium text-(--text-primary)">
                 {isAlatBahan ? "Varian Tersedia" : "Pilihan Warna"} (
                 {variants.length})
               </span>
@@ -697,7 +713,7 @@ export default function ProductPurchaseBox({
                 <button
                   type="button"
                   onClick={() => openSheet()}
-                  className="inline-flex items-center gap-0.5 text-xs font-medium text-[var(--primary)] transition-colors hover:text-[var(--primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  className="inline-flex items-center gap-0.5 text-xs font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <span>Atur Pilihan</span>
                   <ChevronRight className="size-3.5" strokeWidth={2} />
@@ -718,10 +734,10 @@ export default function ProductPurchaseBox({
                     type="button"
                     disabled={isOutOfStock}
                     onClick={() => openSheet({ preselectVariant: variant })}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
                       isSelected
-                        ? "border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)]"
-                        : "border-[var(--border-control)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary)]"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border-control bg-surface text-(--text-primary) hover:border-primary"
                     }`}
                   >
                     {swatch && (
@@ -730,7 +746,7 @@ export default function ProductPurchaseBox({
                         style={{ backgroundColor: swatch.hex }}
                         className={`size-3.5 shrink-0 rounded-full border ${
                           swatch.light
-                            ? "border-[var(--border-control)]"
+                            ? "border-border-control"
                             : "border-black/15"
                         }`}
                       />
@@ -747,26 +763,26 @@ export default function ProductPurchaseBox({
           <button
             type="button"
             onClick={() => openSheet({ focusCustom: false })}
-            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-[var(--border-warm)] bg-[var(--bg-storefront)]/60 px-3.5 py-2.5 text-left transition-colors hover:border-[var(--primary)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-border-warm bg-(--bg-storefront)/60 px-3.5 py-2.5 text-left transition-colors hover:border-(--primary)/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               {showCustom ? (
                 <PenLine
-                  className="size-4 shrink-0 text-[var(--secondary)]"
+                  className="size-4 shrink-0 text-secondary"
                   strokeWidth={1.75}
                 />
               ) : (
                 <SlidersHorizontal
-                  className="size-4 shrink-0 text-[var(--secondary)]"
+                  className="size-4 shrink-0 text-secondary"
                   strokeWidth={1.75}
                 />
               )}
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-[var(--text-primary)]">
+                <p className="truncate text-xs font-medium text-(--text-primary)">
                   {selectedVariant ? `${selectedVariant} · ` : ""}
                   {jumlah} pcs ({formatRupiah(subtotal)})
                 </p>
-                <p className="truncate text-[11px] text-[var(--text-muted)]">
+                <p className="truncate text-[11px] text-(--text-muted)">
                   {showCustom
                     ? isCustomOpen && catatanCustom.trim()
                       ? `Catatan: "${catatanCustom.trim()}"`
@@ -777,7 +793,7 @@ export default function ProductPurchaseBox({
             </div>
 
             <ChevronRight
-              className="size-4 shrink-0 text-[var(--text-muted)]"
+              className="size-4 shrink-0 text-(--text-muted)"
               strokeWidth={1.75}
             />
           </button>
@@ -788,7 +804,7 @@ export default function ProductPurchaseBox({
             type="button"
             onClick={() => openSheet()}
             disabled={isOutOfStock}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:bg-[var(--border-warm)] disabled:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-border-warm disabled:text-(--text-muted) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
           >
             <ShoppingBag className="size-5" strokeWidth={1.75} />
             <span>{triggerCtaLabel}</span>
@@ -802,7 +818,7 @@ export default function ProductPurchaseBox({
             rel="noopener noreferrer"
             className={`${
               isOutOfStock ? "hidden md:inline-flex" : "inline-flex"
-            } min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--secondary)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--secondary)] transition-colors duration-150 hover:bg-[var(--secondary-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2`}
+            } min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-secondary bg-surface px-4 text-sm font-medium text-secondary transition-colors duration-150 hover:bg-secondary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2`}
           >
             <MessageCircle className="size-4 shrink-0" strokeWidth={1.75} />
             <span>
@@ -819,8 +835,8 @@ export default function ProductPurchaseBox({
             aria-live="polite"
             className={`hidden items-center justify-between gap-3 rounded-lg p-3 text-xs font-medium md:flex ${
               feedback.type === "error"
-                ? "bg-[var(--danger-tint)] text-[var(--danger)]"
-                : "bg-[var(--secondary-tint)] text-[var(--secondary)]"
+                ? "bg-danger-tint text-danger"
+                : "bg-secondary-tint text-secondary"
             }`}
           >
             <div className="flex items-center gap-2">
@@ -835,7 +851,7 @@ export default function ProductPurchaseBox({
             {feedback.type === "success" && (
               <Link
                 href="/keranjang"
-                className="shrink-0 font-semibold underline underline-offset-2 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="shrink-0 font-semibold underline underline-offset-2 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 Lihat Keranjang
               </Link>
@@ -853,8 +869,8 @@ export default function ProductPurchaseBox({
           <div
             className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-lg ${
               feedback.type === "error"
-                ? "border-[var(--danger)]/30 bg-[var(--danger-tint)] text-[var(--danger)]"
-                : "border-[var(--secondary)]/30 bg-[var(--secondary-tint)] text-[var(--secondary)]"
+                ? "border-(--danger)/30 bg-danger-tint text-danger"
+                : "border-(--secondary)/30 bg-secondary-tint text-secondary"
             }`}
           >
             <div className="flex items-center gap-2">
@@ -888,13 +904,13 @@ export default function ProductPurchaseBox({
         </div>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-warm)] bg-[var(--surface)] px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(45,42,38,0.08)] md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border-warm bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(45,42,38,0.08)] md:hidden">
         {isOutOfStock && showCustom ? (
           <a
             href={buildWhatsAppUrl({ isSlotInquiry: true })}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--secondary)] px-5 text-sm font-semibold text-white transition-colors duration-150 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-secondary px-5 text-sm font-semibold text-white transition-colors duration-150 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
           >
             <MessageCircle className="size-5" strokeWidth={1.75} />
             <span>Tanya Slot via WhatsApp</span>
@@ -907,7 +923,7 @@ export default function ProductPurchaseBox({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Tanya atau diskusi custom via WhatsApp"
-                className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg border border-[var(--secondary)] bg-[var(--surface)] text-[var(--secondary)] transition-colors hover:bg-[var(--secondary-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg border border-secondary bg-surface text-secondary transition-colors hover:bg-secondary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <MessageCircle className="size-5" strokeWidth={1.75} />
               </a>
@@ -917,7 +933,7 @@ export default function ProductPurchaseBox({
               type="button"
               onClick={() => openSheet()}
               disabled={isOutOfStock}
-              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:bg-[var(--border-warm)] disabled:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-border-warm disabled:text-(--text-muted) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
             >
               <ShoppingBag className="size-5" strokeWidth={1.75} />
               <span>{triggerCtaLabel}</span>

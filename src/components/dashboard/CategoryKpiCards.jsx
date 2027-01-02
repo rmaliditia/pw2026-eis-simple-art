@@ -1,19 +1,21 @@
 import { Award, FolderOpen, Package, Tags } from "lucide-react";
+
 import { Card } from "@/components/ui/card";
+import { formatAngka } from "@/lib/format";
 
 export default function CategoryKpiCards({ summary }) {
   const {
-    totalKategori,
-    totalProduk,
-    kategoriTerisi,
-    kategoriKosong,
-    kategoriTerbanyak,
-  } = summary;
+    totalKategori = 0,
+    totalProduk = 0,
+    kategoriTerisi = 0,
+    kategoriKosong = 0,
+    kategoriTerbanyak = null,
+  } = summary ?? {};
 
   const kartu = [
     {
       label: "Total Kategori",
-      nilai: totalKategori,
+      nilai: formatAngka(totalKategori),
       subteks:
         totalKategori > 0
           ? "Aktif di navigasi katalog"
@@ -24,10 +26,10 @@ export default function CategoryKpiCards({ summary }) {
     },
     {
       label: "Total Produk",
-      nilai: totalProduk,
+      nilai: formatAngka(totalProduk),
       subteks:
         totalProduk > 0
-          ? `Tersebar di ${kategoriTerisi} kategori`
+          ? `Tersebar di ${formatAngka(kategoriTerisi)} kategori`
           : "Belum ada produk terdaftar",
       Icon: Package,
       ikonClass: "bg-secondary-tint text-secondary",
@@ -37,7 +39,7 @@ export default function CategoryKpiCards({ summary }) {
       label: "Kategori Terbanyak",
       nilai: kategoriTerbanyak ? kategoriTerbanyak.nama : "—",
       subteks: kategoriTerbanyak
-        ? `${kategoriTerbanyak.jumlahProduk} produk terdaftar`
+        ? `${formatAngka(kategoriTerbanyak.jumlahProduk)} produk terdaftar`
         : "Belum ada produk",
       Icon: Award,
       ikonClass: "bg-warning-bg text-warning-text",
@@ -45,7 +47,7 @@ export default function CategoryKpiCards({ summary }) {
     },
     {
       label: "Kategori Kosong",
-      nilai: kategoriKosong,
+      nilai: formatAngka(kategoriKosong),
       subteks:
         kategoriKosong > 0
           ? "Siap diisi atau aman dihapus"
@@ -64,7 +66,7 @@ export default function CategoryKpiCards({ summary }) {
       {kartu.map(({ label, nilai, subteks, Icon, ikonClass, adalahAngka }) => (
         <Card
           key={label}
-          className="gap-2 rounded-xl border border-border-warm bg-surface p-4 shadow-none"
+          className="gap-2 rounded-xl border border-border-warm bg-surface p-4 shadow-none ring-0"
         >
           <div className="flex items-start justify-between gap-2">
             <p className="text-xs font-medium text-muted-foreground">{label}</p>
@@ -77,7 +79,7 @@ export default function CategoryKpiCards({ summary }) {
           </div>
 
           <p
-            title={typeof nilai === "string" ? nilai : undefined}
+            title={!adalahAngka && kategoriTerbanyak ? nilai : undefined}
             className={
               adalahAngka
                 ? "text-2xl font-semibold text-foreground tabular-nums"

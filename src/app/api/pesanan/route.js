@@ -3,10 +3,14 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isAdmin, requireAuth } from "@/lib/session";
 import { kirimEmailStatusPesanan } from "@/lib/email";
+import {
+  createMidtransSnapTransaction,
+  fetchMidtransStatus,
+  getMidtransConfig,
+} from "@/lib/midtrans";
 
 const BATAS_KADALUARSA_MS = 24 * 60 * 60 * 1000; // 24 jam
 const LAZY_SYNC_BATCH_LIMIT = 15;
-const MIDTRANS_TIMEOUT_MS = 15_000;
 const MAX_KODE_PESANAN_RETRY = 5;
 
 const KODE_PROVINSI_REGEX = /^[A-Z0-9_-]{1,20}$/;
@@ -92,32 +96,6 @@ class OrderFlowError extends Error {
   }
 }
 
-function getMidtransConfig() {
-  const serverKey = process.env.MIDTRANS_SERVER_KEY?.trim() || "";
-  const isProduction = process.env.MIDTRANS_IS_PRODUCTION === "true";
-
-  return {
-    serverKey,
-    isProduction,
-    snapUrl: isProduction
-      ? "https://app.midtrans.com/snap/v1/transactions"
-      : "https://app.sandbox.midtrans.com/snap/v1/transactions",
-    coreApiBaseUrl: isProduction
-      ? "https://api.midtrans.com/v2"
-      : "https://api.sandbox.midtrans.com/v2",
-  };
-}
-
-function buildMidtransAuthHeader(serverKey) {
-  return `Basic ${Buffer.from(`${serverKey}:`).toString("base64")}`;
-}
-
-function truncateText(text, maxLength) {
-  const str = String(text ?? "").trim();
-  if (str.length <= maxLength) return str;
-  return `${str.slice(0, maxLength - 1)}…`;
-}
-
 function generateKodePesanan() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -132,152 +110,6 @@ function generateKodePesanan() {
   const randomSuffix = crypto.randomBytes(3).toString("hex").toUpperCase();
 
   return `ESA-${year}${month}${day}-${randomSuffix}`;
-}
-
-async function fetchMidtransStatus(kodePesanan) {
-  const { serverKey, coreApiBaseUrl } = getMidtransConfig();
-  if (!serverKey) {
-    return { skipped: true };
-  }
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), MIDTRANS_TIMEOUT_MS);
-
-  try {
-    const response = await fetch(
-      `${coreApiBaseUrl}/${encodeURIComponent(kodePesanan)}/status`,
-      {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: buildMidtransAuthHeader(serverKey),
-        },
-        signal: controller.signal,
-        cache: "no-store",
-      },
-    );
-
-    const payload = await response.json().catch(() => null);
-
-    if (response.status === 404 || payload?.status_code === "404") {
-      return { ok: true, notFound: true, data: payload };
-    }
-
-    if (!response.ok) {
-      return { ok: false, status: response.status, data: payload };
-    }
-
-    return { ok: true, notFound: false, data: payload };
-  } catch (err) {
-    console.error(
-      `[midtrans] Gagal cek status untuk ${kodePesanan}:`,
-      err?.message || err,
-    );
-    return { ok: false, error: err };
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
-async function createMidtransSnapTransaction(pesanan, user) {
-  const { serverKey, snapUrl } = getMidtransConfig();
-  if (!serverKey) {
-    throw new Error("MIDTRANS_SERVER_KEY belum diatur.");
-  }
-
-  const itemDetails = pesanan.detailPesanan.map((item) => ({
-    id: truncateText(item.produkId || item.id, 50),
-    name: truncateText(item.namaProdukSnapshot, 50),
-    price: item.hargaSnapshot,
-    quantity: item.jumlah,
-  }));
-
-  if (pesanan.ongkosKirim > 0) {
-    itemDetails.push({
-      id: "ONGKIR",
-      name: truncateText(`Ongkos Kirim (${pesanan.provinsi})`, 50),
-      price: pesanan.ongkosKirim,
-      quantity: 1,
-    });
-  }
-
-  const calculatedGrossAmount = itemDetails.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0,
-  );
-
-  if (calculatedGrossAmount !== pesanan.totalBayar) {
-    throw new Error("Ketidaksesuaian kalkulasi gross_amount Midtrans.");
-  }
-
-  const appUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.BETTER_AUTH_URL ||
-    "http://localhost:3000"
-  ).replace(/\/+$/, "");
-
-  const body = {
-    transaction_details: {
-      order_id: pesanan.kodePesanan,
-      gross_amount: pesanan.totalBayar,
-    },
-    item_details: itemDetails,
-    customer_details: {
-      first_name: truncateText(pesanan.namaPenerima, 50),
-      email: user?.email || undefined,
-      phone: pesanan.noHpPenerima,
-      shipping_address: {
-        first_name: truncateText(pesanan.namaPenerima, 50),
-        phone: pesanan.noHpPenerima,
-        address: truncateText(pesanan.alamatLengkap, 200),
-        city: truncateText(pesanan.kota, 50),
-        country_code: "IDN",
-      },
-    },
-    callbacks: {
-      callbacks: {
-        finish: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/pesanan?kode=${kodePesanan}`,
-      },
-    },
-    expiry: {
-      unit: "hours",
-      duration: 24,
-    },
-  };
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), MIDTRANS_TIMEOUT_MS);
-
-  try {
-    const response = await fetch(snapUrl, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        Authorization: buildMidtransAuthHeader(serverKey),
-      },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-      cache: "no-store",
-    });
-
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok || !data?.token) {
-      const errorDetail =
-        Array.isArray(data?.error_messages) && data.error_messages.length > 0
-          ? data.error_messages.join("; ")
-          : data?.status_message || `HTTP ${response.status}`;
-      throw new Error(`Midtrans Snap gagal: ${errorDetail}`);
-    }
-
-    return {
-      token: data.token,
-      redirectUrl: data.redirect_url || null,
-    };
-  } finally {
-    clearTimeout(timeoutId);
-  }
 }
 
 async function expireAndRestockOrder(orderId, targetStatus) {
@@ -358,11 +190,11 @@ async function syncExpiredPendingOrders({ userId = null } = {}) {
 
     for (const candidate of expiredCandidates) {
       const statusResult = await fetchMidtransStatus(candidate.kodePesanan);
-      if (!statusResult.ok) {
+      if (statusResult.skipped || !statusResult.ok) {
         continue;
       }
 
-      if (statusResult.notFound) {
+      if (!statusResult.found) {
         await expireAndRestockOrder(candidate.id, "KADALUARSA");
         continue;
       }

@@ -2,13 +2,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isAdmin, requireAuth, verifyOwnership } from "@/lib/session";
 import { kirimEmailStatusPesanan } from "@/lib/email";
+import {
+  expireMidtransOrder,
+  fetchMidtransStatus,
+  getMidtransConfig,
+} from "@/lib/midtrans";
 
 const BATAS_BAYAR_MS = 24 * 60 * 60 * 1000;
-
-const isMidtransProd = process.env.MIDTRANS_IS_PRODUCTION === "true";
-const MIDTRANS_API_URL = isMidtransProd
-  ? "https://api.midtrans.com/v2"
-  : "https://api.sandbox.midtrans.com/v2";
 
 const pesananDetailSelect = {
   id: true,
@@ -81,44 +81,9 @@ class AppApiError extends Error {
   }
 }
 
-function getMidtransAuthHeader() {
-  const serverKey = process.env.MIDTRANS_SERVER_KEY;
-  if (!serverKey) return null;
-  return `Basic ${Buffer.from(`${serverKey}:`).toString("base64")}`;
-}
-
-async function fetchMidtransStatus(kodePesanan) {
-  const authHeader = getMidtransAuthHeader();
-  if (!authHeader) return { skipped: true };
-
-  try {
-    const res = await fetch(
-      `${MIDTRANS_API_URL}/${encodeURIComponent(kodePesanan)}/status`,
-      {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: authHeader,
-        },
-        cache: "no-store",
-      },
-    );
-
-    if (res.status === 404) return { found: false };
-
-    const data = await res.json().catch(() => null);
-    if (data?.status_code === "404") return { found: false };
-    if (!res.ok || !data) return { error: true };
-
-    return { found: true, data };
-  } catch {
-    return { error: true };
-  }
-}
-
 async function expireMidtransTransaction(kodePesanan) {
-  const authHeader = getMidtransAuthHeader();
-  if (!authHeader) {
+  const { serverKey } = getMidtransConfig();
+  if (!serverKey) {
     throw new AppApiError(
       "Konfigurasi pembayaran Midtrans belum tersedia.",
       500,
@@ -127,7 +92,13 @@ async function expireMidtransTransaction(kodePesanan) {
 
   // 1. Cek status terkini di Midtrans sebelum membatalkan
   const statusRes = await fetchMidtransStatus(kodePesanan);
-  if (statusRes.error) {
+  if (statusRes.skipped) {
+    throw new AppApiError(
+      "Konfigurasi pembayaran Midtrans belum tersedia.",
+      500,
+    );
+  }
+  if (!statusRes.ok) {
     throw new AppApiError(
       "Gagal memeriksa status transaksi ke Midtrans. Silakan coba lagi.",
       502,
@@ -150,29 +121,11 @@ async function expireMidtransTransaction(kodePesanan) {
 
     // Jika masih pending, expire transaksinya di Midtrans
     if (txStatus === "pending") {
-      const expireRes = await fetch(
-        `${MIDTRANS_API_URL}/${encodeURIComponent(kodePesanan)}/expire`,
-        {
-          method: "POST",
-          headers: {
-            Accept: "application/json",
-            Authorization: authHeader,
-          },
-          cache: "no-store",
-        },
-      );
-
-      const expireData = await expireRes.json().catch(() => null);
-      if (
-        !expireRes.ok &&
-        expireRes.status !== 404 &&
-        expireData?.status_code !== "404"
-      ) {
-        // 412 biasanya berarti status transaksi tidak bisa di-expire (mis. baru settlement)
+      const expireRes = await expireMidtransOrder(kodePesanan);
+      if (!expireRes.ok) {
         throw new AppApiError(
-          expireData?.status_message ||
-            "Gagal mengakhiri transaksi di Midtrans.",
-          400,
+          expireRes.message || "Gagal mengakhiri transaksi di Midtrans.",
+          expireRes.status === 502 ? 502 : 400,
         );
       }
     }
@@ -186,7 +139,7 @@ async function syncSingleExpiredOrderIfNeeded(pesanan) {
   }
 
   const statusRes = await fetchMidtransStatus(pesanan.kodePesanan);
-  if (statusRes.skipped || statusRes.error) return pesanan;
+  if (statusRes.skipped || !statusRes.ok) return pesanan;
 
   const txStatus = statusRes.data?.transaction_status;
   const fraudStatus = statusRes.data?.fraud_status;

@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import OrderCard from "./OrderCard";
 import OrderStatusFilter from "./OrderStatusFilter";
 import PesananEmptyState from "./PesananEmptyState";
-import { filterOrdersByTab } from "./pesananUtils";
+import { filterOrders } from "./pesananUtils";
 
 const IS_MIDTRANS_PROD =
   process.env.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION === "true";
@@ -17,6 +17,7 @@ const MIDTRANS_SNAP_SCRIPT = IS_MIDTRANS_PROD
 export default function PesananClient({ initialOrders = [] }) {
   const [orders, setOrders] = useState(initialOrders);
   const [activeTab, setActiveTab] = useState("SEMUA");
+  const [searchQuery, setSearchQuery] = useState("");
   const [payingOrderId, setPayingOrderId] = useState(null);
   const [confirmOrder, setConfirmOrder] = useState(null);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -33,6 +34,28 @@ export default function PesananClient({ initialOrders = [] }) {
     script.async = true;
     document.body.appendChild(script);
   }, []);
+
+  // Sinkronisasi senyap jika ada pesanan MENUNGGU_PEMBAYARAN (memicu lazy-sync 24 jam di GET /api/pesanan)
+  useEffect(() => {
+    const hasPending = initialOrders.some(
+      (order) => order.status === "MENUNGGU_PEMBAYARAN",
+    );
+    if (!hasPending) return;
+
+    let active = true;
+    fetch("/api/pesanan?limit=50", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && Array.isArray(json?.data)) {
+          setOrders(json.data);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [initialOrders]);
 
   async function refreshOrders() {
     try {
@@ -56,6 +79,10 @@ export default function PesananClient({ initialOrders = [] }) {
         onSuccess: async () => {
           setPayingOrderId(null);
           await refreshOrders();
+          setFeedback({
+            type: "success",
+            message: `Pembayaran untuk pesanan ${order.kodePesanan} berhasil diterima.`,
+          });
         },
         onPending: async () => {
           setPayingOrderId(null);
@@ -120,6 +147,10 @@ export default function PesananClient({ initialOrders = [] }) {
         await refreshOrders();
       }
 
+      setFeedback({
+        type: "success",
+        message: `Pesanan ${confirmOrder.kodePesanan} telah ditandai selesai. Terima kasih telah berbelanja!`,
+      });
       setConfirmOrder(null);
     } catch {
       setFeedback({
@@ -132,11 +163,17 @@ export default function PesananClient({ initialOrders = [] }) {
     }
   }
 
-  const filteredOrders = filterOrdersByTab(orders, activeTab);
+  const isFiltered = activeTab !== "SEMUA" || searchQuery.trim().length > 0;
+  const filteredOrders = filterOrders(orders, activeTab, searchQuery);
 
   return (
     <div className="flex flex-col gap-4">
-      <OrderStatusFilter activeTab={activeTab} onChangeTab={setActiveTab} />
+      <OrderStatusFilter
+        activeTab={activeTab}
+        onChangeTab={setActiveTab}
+        searchQuery={searchQuery}
+        onChangeSearch={setSearchQuery}
+      />
 
       {feedback?.type === "error" && (
         <div
@@ -148,10 +185,23 @@ export default function PesananClient({ initialOrders = [] }) {
         </div>
       )}
 
+      {feedback?.type === "success" && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl border border-secondary/30 bg-secondary-tint px-4 py-3 text-sm text-secondary"
+        >
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
+          <span>{feedback.message}</span>
+        </div>
+      )}
+
       {filteredOrders.length === 0 ? (
         <PesananEmptyState
-          isFiltered={activeTab !== "SEMUA"}
-          onResetFilter={() => setActiveTab("SEMUA")}
+          isFiltered={isFiltered}
+          onResetFilter={() => {
+            setActiveTab("SEMUA");
+            setSearchQuery("");
+          }}
         />
       ) : (
         <div className="flex flex-col gap-4">

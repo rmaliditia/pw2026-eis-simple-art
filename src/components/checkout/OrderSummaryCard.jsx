@@ -35,7 +35,7 @@ export default function OrderSummaryCard({ items = [] }) {
               <div className="flex items-start justify-between gap-3 text-sm">
                 <span className="text-pretty text-foreground">
                   {item.produk?.nama}
-                  {labelVarian} × {item.jumlah}
+                  {labelVarian} &times; {item.jumlah}
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums text-foreground">
                   {formatRupiah(itemSubtotal)}

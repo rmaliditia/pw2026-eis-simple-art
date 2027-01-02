@@ -37,9 +37,14 @@ function validateField(name, value) {
       if (!trimmed) return "Kota/Kabupaten tujuan wajib dipilih.";
       return "";
     case "alamatLengkap":
-      if (trimmed.length < 5)
-        return "Alamat lengkap minimal 5 karakter agar kurir mudah menemukan tujuan.";
+      if (!trimmed) return "Alamat lengkap wajib diisi.";
+      if (trimmed.length < 10)
+        return "Alamat lengkap minimal 10 karakter agar kurir mudah menemukan tujuan.";
       if (trimmed.length > 500) return "Alamat lengkap maksimal 500 karakter.";
+      return "";
+    case "catatanPembeli":
+      if (trimmed.length > 300)
+        return "Catatan pengirim maksimal 300 karakter.";
       return "";
     default:
       return "";
@@ -91,63 +96,58 @@ export default function CheckoutClient({
   const totalBayar =
     subtotal + (ongkirData && !ongkirError ? ongkirData.tarifFlat : 0);
 
-  const loadKotaAndOngkir = useCallback(async (kodeProvinsi) => {
+  const loadKota = useCallback(async (kodeProvinsi) => {
     if (!kodeProvinsi) return;
-
     setIsLoadingKota(true);
     setKotaError("");
+
+    try {
+      const res = await fetch(
+        `https://www.emsifa.com/api-wilayah-indonesia/v2/regencies/${encodeURIComponent(kodeProvinsi)}.json`,
+      );
+      if (!res.ok) throw new Error("Gagal memuat kota");
+      const payload = await res.json();
+      const rawArray = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.data)
+          ? payload.data
+          : [];
+      const list = rawArray
+        .filter((item) => item?.id && item?.name)
+        .map((item) => ({
+          kodeKota: String(item.id).trim(),
+          kota: String(item.name).trim().replace(/\s+/g, " ").toUpperCase(),
+        }))
+        .sort((a, b) => a.kota.localeCompare(b.kota, "id"));
+      setKotaList(list);
+    } catch {
+      setKotaList([]);
+      setKotaError("Daftar kota/kabupaten gagal dimuat.");
+    } finally {
+      setIsLoadingKota(false);
+    }
+  }, []);
+
+  const loadOngkir = useCallback(async (kodeProvinsi) => {
+    if (!kodeProvinsi) return;
     setIsLoadingOngkir(true);
     setOngkirError("");
 
-    const kotaPromise = fetch(
-      `https://www.emsifa.com/api-wilayah-indonesia/v2/regencies/${encodeURIComponent(kodeProvinsi)}.json`,
-    )
-      .then(async (res) => {
-        if (!res.ok) throw new Error("Gagal memuat kota");
-        const payload = await res.json();
-        const rawArray = Array.isArray(payload)
-          ? payload
-          : Array.isArray(payload?.data)
-            ? payload.data
-            : [];
-        return rawArray
-          .filter((item) => item?.id && item?.name)
-          .map((item) => ({
-            kodeKota: String(item.id).trim(),
-            kota: String(item.name).trim().replace(/\s+/g, " ").toUpperCase(),
-          }))
-          .sort((a, b) => a.kota.localeCompare(b.kota, "id"));
-      })
-      .then((list) => {
-        setKotaList(list);
-      })
-      .catch(() => {
-        setKotaList([]);
-        setKotaError("Daftar kota/kabupaten gagal dimuat.");
-      })
-      .finally(() => {
-        setIsLoadingKota(false);
-      });
-
-    const ongkirPromise = fetch(
-      `/api/ongkir?kodeProvinsi=${encodeURIComponent(kodeProvinsi)}`,
-    )
-      .then(async (res) => {
-        const payload = await res.json().catch(() => ({}));
-        if (!res.ok || !payload?.data) {
-          throw new Error(payload?.error || "Gagal menghitung ongkos kirim.");
-        }
-        setOngkirData(payload.data);
-      })
-      .catch((err) => {
-        setOngkirData(null);
-        setOngkirError(err.message || "Ongkos kirim gagal dimuat.");
-      })
-      .finally(() => {
-        setIsLoadingOngkir(false);
-      });
-
-    await Promise.all([kotaPromise, ongkirPromise]);
+    try {
+      const res = await fetch(
+        `/api/ongkir?kodeProvinsi=${encodeURIComponent(kodeProvinsi)}`,
+      );
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || !payload?.data) {
+        throw new Error(payload?.error || "Gagal menghitung ongkos kirim.");
+      }
+      setOngkirData(payload.data);
+    } catch (err) {
+      setOngkirData(null);
+      setOngkirError(err.message || "Ongkos kirim gagal dimuat.");
+    } finally {
+      setIsLoadingOngkir(false);
+    }
   }, []);
 
   function handleFieldChange(field, value) {
@@ -174,7 +174,8 @@ export default function CheckoutClient({
       kota: "",
     }));
     setErrors((prev) => ({ ...prev, kodeProvinsi: "", kodeKota: "" }));
-    loadKotaAndOngkir(kodeProvinsi);
+    loadKota(kodeProvinsi);
+    loadOngkir(kodeProvinsi);
   }
 
   function handleKotaChange(kodeKota) {
@@ -191,15 +192,16 @@ export default function CheckoutClient({
     if (isSubmitting || isLoadingOngkir) return;
     setGlobalError("");
 
-    const requiredFields = [
+    const fieldsToValidate = [
       "namaPenerima",
       "noHpPenerima",
       "kodeProvinsi",
       "kodeKota",
       "alamatLengkap",
+      "catatanPembeli",
     ];
     const nextErrors = {};
-    for (const field of requiredFields) {
+    for (const field of fieldsToValidate) {
       const msg = validateField(field, formValues[field]);
       if (msg) nextErrors[field] = msg;
     }
@@ -257,7 +259,7 @@ export default function CheckoutClient({
       }
 
       if (snapRedirectUrl) {
-        window.location.href = snapRedirectUrl;
+        window.location.assign(snapRedirectUrl);
         return;
       }
 
@@ -321,7 +323,7 @@ export default function CheckoutClient({
               onFieldBlur={handleFieldBlur}
               onProvinsiChange={handleProvinsiChange}
               onKotaChange={handleKotaChange}
-              onRetryKota={() => loadKotaAndOngkir(formValues.kodeProvinsi)}
+              onRetryKota={() => loadKota(formValues.kodeProvinsi)}
             />
           </div>
 
@@ -335,6 +337,7 @@ export default function CheckoutClient({
               ongkirError={ongkirError}
               isSubmitting={isSubmitting}
               onSubmit={handleSubmit}
+              onRetryOngkir={() => loadOngkir(formValues.kodeProvinsi)}
             />
           </aside>
         </div>

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
+
+import CategorySalesCard from "@/components/dashboard/CategorySalesCard";
 import DashboardKpiCards from "@/components/dashboard/DashboardKpiCards";
-import SalesTrend from "@/components/dashboard/SalesTrend";
+import LowStockCard from "@/components/dashboard/LowStockCard";
 import RecentOrders from "@/components/dashboard/RecentOrders";
+import SalesTrend from "@/components/dashboard/SalesTrend";
 import TopProducts from "@/components/dashboard/TopProducts";
 import { buttonVariants } from "@/components/ui/button";
 import { getRingkasanDashboard } from "@/lib/dashboard-ringkasan";
@@ -12,7 +15,7 @@ import { cn } from "@/lib/utils";
 export const metadata = {
   title: "Ringkasan Toko",
   description:
-    "Pantau produk, kategori, pesanan, dan pendapatan Ei's Simple Art.",
+    "Pantau performa penjualan, pesanan, dan kesiapan stok Ei's Simple Art.",
 };
 
 const FOKUS =
@@ -23,10 +26,12 @@ export default async function DashboardPage() {
   await requirePageAdmin("/dashboard");
   const {
     kartu,
-    pesananTerbaru,
-    produkTerlaris,
     tren,
     statusPesanan,
+    pesananTerbaru,
+    produkTerlaris,
+    penjualanPerKategori,
+    stokPerluPerhatian,
   } = await getRingkasanDashboard();
 
   return (
@@ -37,8 +42,8 @@ export default async function DashboardPage() {
             Ringkasan Toko
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Pantau katalog, kategori, dan aktivitas pesanan Ei&apos;s Simple
-            Art.
+            Pantau performa penjualan, pesanan, dan kesiapan stok Ei&apos;s
+            Simple Art.
           </p>
         </div>
 
@@ -55,11 +60,22 @@ export default async function DashboardPage() {
         </Link>
       </div>
 
+      {/* Baris 1: 4 KPI analitik unik */}
       <DashboardKpiCards kartu={kartu} tren={tren} />
+
+      {/* Baris 2: Tren penjualan (7/30 hari) & distribusi status pesanan */}
       <SalesTrend tren={tren} statusPesanan={statusPesanan} />
-      <div className="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] 2xl:items-start">
+
+      {/* Baris 3: Pesanan terbaru & produk terlaris */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
         <RecentOrders pesanan={pesananTerbaru} />
         <TopProducts produk={produkTerlaris} />
+      </div>
+
+      {/* Baris 4: Penjualan per kategori & peringatan perlu restok */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-stretch">
+        <CategorySalesCard kategori={penjualanPerKategori} />
+        <LowStockCard stokPerluPerhatian={stokPerluPerhatian} />
       </div>
 
       <Link

@@ -10,20 +10,29 @@ export default function DashboardLoading() {
         <div className={`hidden h-11 w-36 md:block ${KOTAK}`} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
+      {/* Baris 1: 4 KPI */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[1, 2, 3, 4].map((nomor) => (
-          <div key={nomor} className={`h-32 ${KOTAK}`} />
+          <div key={nomor} className={`h-28 ${KOTAK}`} />
         ))}
       </div>
 
+      {/* Baris 2: Tren & Status */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className={`h-76 ${KOTAK}`} />
-        <div className={`h-76 ${KOTAK}`} />
+        <div className={`h-80 ${KOTAK}`} />
+        <div className={`h-80 ${KOTAK}`} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      {/* Baris 3: Pesanan Terbaru & Produk Terlaris */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className={`h-80 ${KOTAK}`} />
         <div className={`h-80 ${KOTAK}`} />
+      </div>
+
+      {/* Baris 4: Penjualan per Kategori & Perlu Restok */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div className={`h-72 ${KOTAK}`} />
+        <div className={`h-72 ${KOTAK}`} />
       </div>
     </div>
   );

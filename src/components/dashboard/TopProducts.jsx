@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Package } from "lucide-react";
 
@@ -6,6 +5,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatAngka, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { FotoProduk } from "./ProductIdentity";
+import { BATAS_STOK_MENIPIS, hrefProduk } from "./productUtils";
 
 const FOKUS =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
@@ -14,7 +15,7 @@ function labelStok(stok) {
   if (stok <= 0) {
     return { teks: "Stok habis", kelas: "font-medium text-danger" };
   }
-  if (stok <= 3) {
+  if (stok <= BATAS_STOK_MENIPIS) {
     return {
       teks: `Sisa ${formatAngka(stok)}`,
       kelas: "font-medium text-warning-text",
@@ -62,14 +63,19 @@ export default function TopProducts({ produk = [] }) {
 
   return (
     <section aria-labelledby="produk-terlaris-judul">
-      <Card className="gap-0 border border-border-warm bg-surface py-0 shadow-none ring-0">
+      <Card className="gap-0 overflow-hidden rounded-xl border border-border-warm bg-surface py-0 shadow-none ring-0">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-warm px-4 py-2">
-          <h2
-            id="produk-terlaris-judul"
-            className="py-2 text-base font-semibold text-foreground"
-          >
-            Produk Terlaris
-          </h2>
+          <div>
+            <h2
+              id="produk-terlaris-judul"
+              className="pt-1 text-base font-semibold text-foreground"
+            >
+              Produk Terlaris
+            </h2>
+            <p className="pb-1 text-xs text-muted-foreground">
+              Berdasarkan total item terjual
+            </p>
+          </div>
           {daftar.length > 0 && (
             <Link
               href="/dashboard/produk"
@@ -90,7 +96,7 @@ export default function TopProducts({ produk = [] }) {
         ) : (
           <ol className="divide-y divide-border-warm">
             {daftar.map((item, idx) => {
-              const infoStok = labelStok(item.stok);
+              const info = labelStok(item.stok);
               const lebarBar =
                 maksTerjual > 0
                   ? Math.max(
@@ -102,9 +108,9 @@ export default function TopProducts({ produk = [] }) {
               return (
                 <li key={item.id}>
                   <Link
-                    href={`/dashboard/produk?cari=${encodeURIComponent(item.nama)}`}
+                    href={hrefProduk({ cari: item.nama })}
                     className={cn(
-                      "flex items-start gap-3 px-4 py-3 transition-colors hover:bg-admin",
+                      "flex min-h-11 items-start gap-3 px-4 py-3 transition-colors hover:bg-admin",
                       FOKUS,
                     )}
                   >
@@ -120,25 +126,17 @@ export default function TopProducts({ produk = [] }) {
                       {idx + 1}
                     </span>
 
-                    <div className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-border-warm bg-admin">
-                      {item.gambarUrl ? (
-                        <Image
-                          src={item.gambarUrl}
-                          alt={item.nama}
-                          fill
-                          sizes="44px"
-                          className="object-cover"
+                    {item.gambarUrl ? (
+                      <FotoProduk url={item.gambarUrl} nama={item.nama} />
+                    ) : (
+                      <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border-warm bg-admin text-muted-foreground">
+                        <Package
+                          size={18}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
                         />
-                      ) : (
-                        <div className="flex size-full items-center justify-center text-muted-foreground">
-                          <Package
-                            size={18}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                          />
-                        </div>
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
@@ -154,7 +152,7 @@ export default function TopProducts({ produk = [] }) {
                         <span className="text-muted-foreground">
                           {formatAngka(item.jumlahTerjual)} item terjual
                         </span>
-                        <span className={infoStok.kelas}>{infoStok.teks}</span>
+                        <span className={info.kelas}>{info.teks}</span>
                       </div>
 
                       <div

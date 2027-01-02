@@ -1,18 +1,21 @@
 import Link from "next/link";
-import { ArrowRight, ClipboardList } from "lucide-react";
+import { ArrowRight, ClipboardList, Eye } from "lucide-react";
+
 import StatusBadge from "@/components/shared/StatusBadge";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { formatRupiah, formatTanggalWaktu } from "@/lib/format";
+import { formatAngka, formatRupiah, formatTanggalWaktu } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { hitungTotalItemPesanan, hrefPesanan } from "./orderUtils";
 
 const FOKUS =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 
 const HEAD =
-  "border-b border-border-warm bg-admin px-4 py-3 text-xs font-medium whitespace-nowrap text-muted-foreground";
+  "border-b border-border-warm bg-admin px-3.5 py-3 text-xs font-medium whitespace-nowrap text-muted-foreground";
 const CELL =
-  "border-b border-border-warm bg-surface px-4 py-3 whitespace-nowrap group-last:border-b-0 group-hover:bg-admin";
+  "border-b border-border-warm bg-surface px-3.5 py-3 whitespace-nowrap group-last:border-b-0 group-hover:bg-admin";
 
 // Sticky bertahap agar kolom tengah tidak terjepit di layar tablet/laptop
 const STICKY_KODE = "xl:sticky xl:left-0 xl:z-10 xl:shadow-sticky";
@@ -23,25 +26,29 @@ function ringkasProduk(detailPesanan) {
   if (!detailPesanan?.length) return "Tidak ada rincian produk";
 
   const [pertama, ...lainnya] = detailPesanan;
-  const teks = `${pertama.namaProdukSnapshot} x${pertama.jumlah}`;
-  return lainnya.length > 0
-    ? `${teks}, +${lainnya.length} produk lain`
-    : teks;
+  const teks = `${pertama.namaProdukSnapshot} ×${pertama.jumlah}`;
+  return lainnya.length > 0 ? `${teks} +${lainnya.length}` : teks;
 }
 
 function TombolDetail({ kodePesanan, className }) {
   return (
     <Link
-      href={`/dashboard/pesanan?cari=${encodeURIComponent(kodePesanan)}`}
-      aria-label={`Detail pesanan ${kodePesanan}`}
+      href={hrefPesanan({ cari: kodePesanan })}
+      aria-label={`Lihat detail pesanan ${kodePesanan}`}
       className={cn(
         buttonVariants({ variant: "outline" }),
-        "h-auto min-h-11 min-w-11 border-border-control bg-surface px-4 text-foreground hover:bg-admin hover:text-foreground",
+        "h-auto min-h-11 gap-1.5 border-border-control bg-surface px-3 text-foreground hover:bg-admin hover:text-foreground md:min-h-9 md:px-2.5",
         FOKUS,
         className,
       )}
     >
-      Detail
+      <Eye
+        size={15}
+        strokeWidth={1.75}
+        aria-hidden="true"
+        className="shrink-0"
+      />
+      <span>Detail</span>
     </Link>
   );
 }
@@ -81,16 +88,16 @@ function TabelPesanan({ pesanan }) {
         <thead>
           <tr>
             <th scope="col" className={cn(HEAD, STICKY_KODE)}>
-              Kode Pesanan
+              Pesanan
             </th>
             <th scope="col" className={HEAD}>
               Pembeli
             </th>
             <th scope="col" className={HEAD}>
-              Ringkasan
+              Item
             </th>
             <th scope="col" className={HEAD}>
-              Total Bayar
+              Total
             </th>
             <th scope="col" className={HEAD}>
               Status
@@ -101,42 +108,85 @@ function TabelPesanan({ pesanan }) {
           </tr>
         </thead>
         <tbody>
-          {pesanan.map((item) => (
-            <tr key={item.id} className="group">
-              <th
-                scope="row"
-                className={cn(CELL, STICKY_KODE, "font-semibold text-foreground")}
-              >
-                <span className="tabular-nums">{item.kodePesanan}</span>
-                <span className="mt-0.5 block text-xs font-normal text-muted-foreground tabular-nums">
-                  {formatTanggalWaktu(item.createdAt)}
-                </span>
-              </th>
-              <td className={cn(CELL, "max-w-44 truncate text-foreground")}>
-                {item.namaPenerima}
-              </td>
-              <td
-                title={ringkasProduk(item.detailPesanan)}
-                className={cn(
-                  CELL,
-                  "max-w-56 truncate whitespace-normal text-muted-foreground",
-                )}
-              >
-                <span className="line-clamp-2 text-foreground">
-                  {ringkasProduk(item.detailPesanan)}
-                </span>
-              </td>
-              <td className={cn(CELL, "font-semibold text-foreground tabular-nums")}>
-                {formatRupiah(item.totalBayar)}
-              </td>
-              <td className={CELL}>
-                <StatusBadge status={item.status} />
-              </td>
-              <td className={cn(CELL, STICKY_AKSI)}>
-                <TombolDetail kodePesanan={item.kodePesanan} />
-              </td>
-            </tr>
-          ))}
+          {pesanan.map((item) => {
+            const totalItem = hitungTotalItemPesanan(item.detailPesanan);
+            const lokasi = [item.kota, item.provinsi]
+              .filter(Boolean)
+              .join(", ");
+            const ringkasan = ringkasProduk(item.detailPesanan);
+
+            return (
+              <tr key={item.id} className="group">
+                <th
+                  scope="row"
+                  className={cn(
+                    CELL,
+                    STICKY_KODE,
+                    "font-semibold text-foreground",
+                  )}
+                >
+                  <span className="tabular-nums">{item.kodePesanan}</span>
+                  <span className="mt-0.5 block text-xs font-normal text-muted-foreground tabular-nums">
+                    {formatTanggalWaktu(item.createdAt)}
+                  </span>
+                </th>
+
+                <td className={cn(CELL, "whitespace-normal")}>
+                  <div className="max-w-44 min-w-32">
+                    <p className="truncate font-medium text-foreground">
+                      {item.namaPenerima}
+                    </p>
+                    {lokasi && (
+                      <p
+                        title={lokasi}
+                        className="mt-0.5 truncate text-xs text-muted-foreground"
+                      >
+                        {lokasi}
+                      </p>
+                    )}
+                  </div>
+                </td>
+
+                <td title={ringkasan} className={cn(CELL, "whitespace-normal")}>
+                  <div className="max-w-48 min-w-36">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium text-foreground tabular-nums">
+                        {formatAngka(totalItem)} item
+                      </span>
+                      {item.adaCustom && (
+                        <Badge
+                          variant="outline"
+                          className="h-auto border-transparent bg-secondary-tint px-1.5 py-0 text-[11px] font-medium text-secondary"
+                        >
+                          Custom
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {ringkasan}
+                    </p>
+                  </div>
+                </td>
+
+                <td
+                  className={cn(
+                    CELL,
+                    "font-semibold text-foreground tabular-nums",
+                  )}
+                >
+                  {formatRupiah(item.totalBayar)}
+                </td>
+
+                <td className={CELL}>
+                  <StatusBadge status={item.status} />
+                </td>
+
+                <td className={cn(CELL, STICKY_AKSI)}>
+                  <TombolDetail kodePesanan={item.kodePesanan} />
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -159,16 +209,30 @@ function KartuPesanan({ pesanan }) {
             </div>
             <StatusBadge status={item.status} />
           </div>
+
           <div className="wrap-break-word">
-            <p className="font-medium text-foreground">{item.namaPenerima}</p>
-            <p className="text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="font-medium text-foreground">{item.namaPenerima}</p>
+              {item.adaCustom && (
+                <Badge
+                  variant="outline"
+                  className="h-auto border-transparent bg-secondary-tint px-1.5 py-0 text-[11px] font-medium text-secondary"
+                >
+                  Custom
+                </Badge>
+              )}
+            </div>
+            <p className="mt-0.5 text-sm text-muted-foreground">
               {ringkasProduk(item.detailPesanan)}
             </p>
           </div>
-          <p className="font-semibold text-foreground tabular-nums">
-            {formatRupiah(item.totalBayar)}
-          </p>
-          <TombolDetail kodePesanan={item.kodePesanan} className="w-full" />
+
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-semibold text-foreground tabular-nums">
+              {formatRupiah(item.totalBayar)}
+            </p>
+            <TombolDetail kodePesanan={item.kodePesanan} />
+          </div>
         </li>
       ))}
     </ul>
@@ -178,14 +242,19 @@ function KartuPesanan({ pesanan }) {
 export default function RecentOrders({ pesanan = [] }) {
   return (
     <section aria-labelledby="pesanan-terbaru-judul">
-      <Card className="gap-0 overflow-hidden border border-border-warm bg-surface py-0 shadow-none ring-0">
+      <Card className="gap-0 overflow-hidden rounded-xl border border-border-warm bg-surface py-0 shadow-none ring-0">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-warm px-4 py-2">
-          <h2
-            id="pesanan-terbaru-judul"
-            className="py-2 text-base font-semibold text-foreground"
-          >
-            Pesanan Terbaru
-          </h2>
+          <div>
+            <h2
+              id="pesanan-terbaru-judul"
+              className="pt-1 text-base font-semibold text-foreground"
+            >
+              Pesanan Terbaru
+            </h2>
+            <p className="pb-1 text-xs text-muted-foreground">
+              5 transaksi terakhir yang masuk
+            </p>
+          </div>
           {pesanan.length > 0 && (
             <Link
               href="/dashboard/pesanan"
@@ -195,7 +264,7 @@ export default function RecentOrders({ pesanan = [] }) {
                 FOKUS,
               )}
             >
-              Lihat Semua Pesanan
+              Lihat Semua
               <ArrowRight aria-hidden="true" />
             </Link>
           )}

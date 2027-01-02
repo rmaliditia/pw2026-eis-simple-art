@@ -205,11 +205,18 @@ export async function createMidtransSnapTransaction(pesanan, user) {
     throw new Error("Ketidaksesuaian kalkulasi gross_amount Midtrans.");
   }
 
-  const appUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.BETTER_AUTH_URL ||
-    "http://localhost:3000"
-  ).replace(/\/+$/, "");
+  const rawAppUrl =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.BETTER_AUTH_URL?.trim() ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
+      : "") ||
+    (process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL.trim()}`
+      : "") ||
+    "http://localhost:3000";
+
+  const appUrl = rawAppUrl.replace(/\/+$/, "");
 
   const body = {
     transaction_details: {
